@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Play, Save, Trash2, FlaskConical, Check, X, Circle } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Play, Save, Trash2, FlaskConical, Check, X, Circle, Upload } from "lucide-react";
 
 type Props = {
   sectionId: string;
@@ -14,6 +14,8 @@ type Props = {
 export function SectionDetail({ sectionId, onRun, onDelete, onRefresh, onSelect }: Props) {
   const [section, setSection] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch(`/api/sections/${sectionId}`).then((r) => r.json()).then(setSection);
@@ -30,6 +32,32 @@ export function SectionDetail({ sectionId, onRun, onDelete, onRefresh, onSelect 
     });
     setSaving(false);
     onRefresh();
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("sectionId", sectionId);
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.error) {
+        alert(`Upload failed: ${data.error}`);
+      } else {
+        alert(data.message);
+        const updated = await fetch(`/api/sections/${sectionId}`).then((r) => r.json());
+        setSection(updated);
+        onRefresh();
+      }
+    } catch (err) {
+      alert(`Upload failed: ${err}`);
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   };
 
   const statusIcon = (status: string) => {
@@ -63,7 +91,23 @@ export function SectionDetail({ sectionId, onRun, onDelete, onRefresh, onSelect 
         </button>
       </div>
       <div>
-        <h3 className="text-sm font-medium text-zinc-400 mb-2">Test Cases</h3>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-medium text-zinc-400">Test Cases</h3>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-1 text-xs px-2 py-1 border border-zinc-700 rounded hover:bg-zinc-800 disabled:opacity-50"
+          >
+            <Upload className="h-3 w-3" /> {uploading ? "Uploading..." : "Upload Doc"}
+          </button>
+        </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.txt,.md,.docx,.xlsx,.xls,.pptx,.csv"
+          className="hidden"
+          onChange={handleFileUpload}
+        />
         <div className="space-y-1">
           {section.testCases?.map((tc: any) => (
             <div key={tc.id} className="flex items-center gap-2 p-2 rounded-md hover:bg-zinc-900 cursor-pointer" onClick={() => onSelect(tc.id, "test")}>
