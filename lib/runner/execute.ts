@@ -44,8 +44,8 @@ export async function executeRun(
       testName: tc.name,
       startUrl: block.startUrl,
       navigationSteps: scope.navigationSteps,
-      useBridge: block.useBridge,
-      extensionPath: block.extensionPath || settings?.defaultExtensionPath || "",
+      useBridge: scope.useBridge,
+      extensionPath: scope.extensionPath || settings?.defaultExtensionPath || "",
       authStoragePath: block.authStoragePath,
       testBody: tc.generatedCode,
     });
