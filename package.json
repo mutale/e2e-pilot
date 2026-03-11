@@ -1,5 +1,5 @@
 {
-  "name": "saasmbs-e2e",
+  "name": "e2e-pilot",
   "version": "1.0.0",
   "private": true,
   "scripts": {

@@ -12,7 +12,7 @@ dotenv.config();
 
 const APP_NAME = process.env.APP_NAME || "";
 const LOCATION_NAME = process.env.LOCATION_NAME || "";
-const BASE_URL = process.env.BASE_URL || "https://demo.saasmbs.com";
+const BASE_URL = process.env.BASE_URL || "";
 
 test.describe("Bridge Verification", () => {
   test.beforeEach(async ({ page, extensionId }) => {

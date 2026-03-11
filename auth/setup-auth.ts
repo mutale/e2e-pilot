@@ -6,7 +6,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const EXTENSION_PATH = path.resolve(process.env.EXTENSION_PATH || "../iframe-bridge-extension");
-const BASE_URL = process.env.BASE_URL || "https://demo.saasmbs.com";
+const BASE_URL = process.env.BASE_URL || "";
 const STORAGE_STATE_PATH = path.join(__dirname, "storage-state.json");
 
 async function setupAuth() {
@@ -25,8 +25,8 @@ async function setupAuth() {
   const page = context.pages()[0] || (await context.newPage());
   await page.goto(BASE_URL);
 
-  console.log("\n>>> Please log in via Azure AD in the browser window.");
-  console.log(">>> Once you see the workspace dashboard, press Enter here to save auth state.\n");
+  console.log("\n>>> Please log in in the browser window.");
+  console.log(">>> Once you are authenticated, press Enter here to save auth state.\n");
 
   // Wait for user to press Enter in the terminal
   await new Promise<void>((resolve) => {

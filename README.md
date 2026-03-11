@@ -1,6 +1,8 @@
-# saasmbs E2E Tests
+# E2E Pilot
 
-Playwright E2E tests for the saasmbs workspace application using [iframe-bridge-extension](../iframe-bridge-extension) for cross-origin iframe interaction.
+AI-powered E2E test management system with a web UI. Define tests in natural language, let AI generate Playwright scripts, run and monitor them — all from a modern dashboard.
+
+Supports cross-origin iframe testing via [iframe-bridge-extension](../iframe-bridge-extension).
 
 ## Setup
 
@@ -12,31 +14,22 @@ Playwright E2E tests for the saasmbs workspace application using [iframe-bridge-
 
 2. Copy `.env.example` to `.env` and fill in your values.
 
-3. Run auth setup (one-time, or when session expires):
+3. Start the UI:
    ```bash
-   npm run auth:setup
+   npm run dev
    ```
-   Log in via Azure AD in the browser window, then press Enter in the terminal.
 
-## Running Tests
+4. Open http://localhost:3000 and configure your AI provider in Settings.
 
-```bash
-# Headed (visible browser)
-npm run test:headed
+## Quick Start
 
-# Default
-npm test
-```
+1. Create a **Test Block** (target website + auth config)
+2. Add a **Scope** (specific app/page to test)
+3. Add a **Section** (feature area)
+4. Add **Test Cases** with free-text descriptions
+5. Click **Generate Code** — AI creates Playwright scripts
+6. Click **Run** — watch results in real-time
 
-## Adding App-Specific Tests
+## Auth Setup
 
-Create a new file in `tests/` importing from the shared fixtures:
-
-```ts
-import { test, expect } from "../fixtures/extension";
-import { bridgeCommand } from "../helpers/bridge";
-
-test("my app-specific flow", async ({ page }) => {
-  // ...
-});
-```
+For sites requiring authentication, run the auth setup from the block detail page. This opens a browser for manual login and saves the session for test reuse.
