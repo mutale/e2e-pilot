@@ -25,7 +25,7 @@ export function BlockDetail({ blockId, onRun, onDelete, onRefresh }: Props) {
     await fetch(`/api/blocks/${blockId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: block.name, startUrl: block.startUrl, authRequired: block.authRequired, authStoragePath: block.authStoragePath }),
+      body: JSON.stringify({ name: block.name, startUrl: block.startUrl, authRequired: block.authRequired, authStoragePath: block.authStoragePath, useBridge: block.useBridge, extensionPath: block.extensionPath }),
     });
     setSaving(false);
     onRefresh();
@@ -60,6 +60,16 @@ export function BlockDetail({ blockId, onRun, onDelete, onRefresh }: Props) {
               <input value={block.authStoragePath} onChange={(e) => setBlock({ ...block, authStoragePath: e.target.value })} placeholder="auth/storage-state.json" className="flex-1 bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
               <button className="flex items-center gap-1 text-sm px-3 py-1.5 border border-zinc-700 rounded-md hover:bg-zinc-800"><KeyRound className="h-3.5 w-3.5" /> Setup Auth</button>
             </div>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <input type="checkbox" id="useBridge" checked={block.useBridge} onChange={(e) => setBlock({ ...block, useBridge: e.target.checked })} className="rounded border-zinc-600" />
+          <label htmlFor="useBridge" className="text-sm">Use iframe bridge</label>
+        </div>
+        {block.useBridge && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-zinc-400">Extension Path</label>
+            <input value={block.extensionPath} onChange={(e) => setBlock({ ...block, extensionPath: e.target.value })} placeholder="../iframe-bridge-extension" className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
           </div>
         )}
         <button onClick={save} disabled={saving} className="flex items-center gap-1 text-sm px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">

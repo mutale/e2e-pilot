@@ -23,6 +23,8 @@ model TestBlock {
   startUrl        String
   authRequired    Boolean     @default(false)
   authStoragePath String      @default("")
+  useBridge       Boolean     @default(false)
+  extensionPath   String      @default("")
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   scopes          TestScope[]
@@ -34,8 +36,6 @@ model TestScope {
   block           TestBlock     @relation(fields: [blockId], references: [id], onDelete: Cascade)
   name            String
   navigationSteps String        @default("")
-  extensionPath   String        @default("")
-  useBridge       Boolean       @default(true)
   order           Int           @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

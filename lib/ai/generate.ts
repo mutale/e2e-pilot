@@ -20,7 +20,7 @@ export async function generateTestCode(testCaseId: string): Promise<string> {
   const systemPrompt = buildSystemPrompt({
     startUrl: block.startUrl,
     navigationSteps: scope.navigationSteps,
-    useBridge: scope.useBridge,
+    useBridge: block.useBridge,
     sectionDescription: testCase.section.description,
   });
 

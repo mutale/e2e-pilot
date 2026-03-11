@@ -25,7 +25,7 @@ export function ScopeDetail({ scopeId, onRun, onDelete, onRefresh }: Props) {
     await fetch(`/api/scopes/${scopeId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: scope.name, navigationSteps: scope.navigationSteps, extensionPath: scope.extensionPath, useBridge: scope.useBridge }),
+      body: JSON.stringify({ name: scope.name, navigationSteps: scope.navigationSteps }),
     });
     setSaving(false);
     onRefresh();
@@ -49,14 +49,6 @@ export function ScopeDetail({ scopeId, onRun, onDelete, onRefresh }: Props) {
           <label className="text-sm font-medium text-zinc-400">Navigation Steps</label>
           <textarea value={scope.navigationSteps} onChange={(e) => setScope({ ...scope, navigationSteps: e.target.value })} placeholder="Select location 'Main Warehouse', open waffle menu, click 'Inventory'" rows={3} className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
           <p className="text-xs text-zinc-500">Describe how to navigate from the start URL to this application.</p>
-        </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-zinc-400">Extension Path</label>
-          <input value={scope.extensionPath} onChange={(e) => setScope({ ...scope, extensionPath: e.target.value })} placeholder="../iframe-bridge-extension" className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-        </div>
-        <div className="flex items-center gap-2">
-          <input type="checkbox" id="useBridge" checked={scope.useBridge} onChange={(e) => setScope({ ...scope, useBridge: e.target.checked })} className="rounded border-zinc-600" />
-          <label htmlFor="useBridge" className="text-sm">Use iframe bridge</label>
         </div>
         <button onClick={save} disabled={saving} className="flex items-center gap-1 text-sm px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">
           <Save className="h-3.5 w-3.5" /> {saving ? "Saving..." : "Save"}
