@@ -4,3 +4,4 @@ auth/storage-state.json
 test-results/
 playwright-report/
 dist/
+.next/
