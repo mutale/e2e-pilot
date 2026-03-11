@@ -1,0 +1,6 @@
+node_modules/
+auth/storage-state.json
+.env
+test-results/
+playwright-report/
+dist/
