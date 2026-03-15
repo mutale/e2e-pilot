@@ -70,7 +70,7 @@ export function Sidebar({
   const scopes = activeBlock?.children ?? [];
 
   return (
-    <aside className="w-60 shrink-0 border-r border-border bg-card flex flex-col h-full overflow-hidden">
+    <aside className="w-60 shrink-0 border-r border-border flex flex-col h-full overflow-hidden" style={{ backgroundColor: "var(--sidebar-bg)" }}>
       {/* Block dropdown */}
       <div className="p-3 border-b border-border" ref={dropdownRef}>
         <button

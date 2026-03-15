@@ -229,12 +229,12 @@ export default function Home() {
 
       {/* Modals */}
       {state.modal === "settings" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <SettingsView onClose={closeModal} />
         </div>
       )}
       {state.modal === "block-edit" && state.selectedBlockId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <BlockDetail
             blockId={state.selectedBlockId}
             onClose={closeModal}

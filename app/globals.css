@@ -44,6 +44,9 @@
   --status-running: #3b82f6;
 
   --gradient-accent: linear-gradient(135deg, #7c3aed, #0ea5e9);
+
+  /* Sidebar is slightly off-white in light mode for visual separation */
+  --sidebar-bg: #f4f4f5;
 }
 
 .dark {
@@ -82,6 +85,9 @@
   --status-running: #3b82f6;
 
   --gradient-accent: linear-gradient(135deg, #7c3aed, #0ea5e9);
+
+  /* Sidebar matches card in dark mode */
+  --sidebar-bg: #111118;
 }
 
 @theme inline {

@@ -115,7 +115,7 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
   );
 
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="h-full overflow-y-auto">
       <div className="max-w-5xl mx-auto p-6 space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
