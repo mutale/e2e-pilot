@@ -1,69 +1,173 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Play, Save, Trash2, KeyRound } from "lucide-react";
+import { X, Save, KeyRound, Loader2, Check, Shield, Globe } from "lucide-react";
 
 type Props = {
   blockId: string;
-  onRun: (targetType: string, targetId: string) => void;
-  onDelete: () => void;
+  onClose: () => void;
   onRefresh: () => void;
 };
 
-export function BlockDetail({ blockId, onRun, onDelete, onRefresh }: Props) {
+export function BlockDetail({ blockId, onClose, onRefresh }: Props) {
   const [block, setBlock] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [authenticating, setAuthenticating] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
 
   useEffect(() => {
     fetch(`/api/blocks/${blockId}`).then((r) => r.json()).then(setBlock);
   }, [blockId]);
-
-  if (!block) return <div className="flex-1 flex items-center justify-center text-zinc-500">Loading...</div>;
 
   const save = async () => {
     setSaving(true);
     await fetch(`/api/blocks/${blockId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: block.name, startUrl: block.startUrl, authRequired: block.authRequired, authStoragePath: block.authStoragePath }),
+      body: JSON.stringify({ name: block.name, startUrl: block.startUrl, authRequired: block.authRequired }),
     });
     setSaving(false);
     onRefresh();
+    onClose();
+  };
+
+  const handleAuth = async () => {
+    if (!block.startUrl) { setAuthMessage("Set a Start URL first."); return; }
+    setAuthenticating(true);
+    setAuthMessage("");
+    try {
+      const res = await fetch("/api/auth/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blockId }),
+      });
+      const data = await res.json();
+      setAuthMessage(
+        data.error
+          ? `Error: ${data.error}`
+          : "Browser opened. Log in and click 'Save Auth & Close'."
+      );
+    } catch (err) {
+      setAuthMessage(`Failed: ${err}`);
+    } finally {
+      setAuthenticating(false);
+    }
   };
 
   return (
-    <div className="flex-1 p-6 overflow-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Block: {block.name}</h2>
-        <div className="flex gap-2">
-          <button onClick={() => onRun("block", blockId)} className="flex items-center gap-1 text-sm px-3 py-1.5 border border-zinc-700 rounded-md hover:bg-zinc-800"><Play className="h-3.5 w-3.5" /> Run All</button>
-          <button onClick={onDelete} className="p-1.5 rounded-md hover:bg-zinc-800 text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
-        </div>
-      </div>
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 space-y-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-zinc-400">Name</label>
-          <input value={block.name} onChange={(e) => setBlock({ ...block, name: e.target.value })} className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-zinc-400">Start URL</label>
-          <input value={block.startUrl} onChange={(e) => setBlock({ ...block, startUrl: e.target.value })} placeholder="https://example.com" className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-        </div>
+    <div className="w-full max-w-lg mx-4 bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
         <div className="flex items-center gap-2">
-          <input type="checkbox" id="authRequired" checked={block.authRequired} onChange={(e) => setBlock({ ...block, authRequired: e.target.checked })} className="rounded border-zinc-600" />
-          <label htmlFor="authRequired" className="text-sm">Authentication required</label>
+          <Globe className="h-4 w-4 text-blue-500" />
+          <h2 className="text-sm font-semibold">Block Settings</h2>
         </div>
-        {block.authRequired && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-400">Auth Storage Path</label>
-            <div className="flex gap-2">
-              <input value={block.authStoragePath} onChange={(e) => setBlock({ ...block, authStoragePath: e.target.value })} placeholder="auth/storage-state.json" className="flex-1 bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-              <button className="flex items-center gap-1 text-sm px-3 py-1.5 border border-zinc-700 rounded-md hover:bg-zinc-800"><KeyRound className="h-3.5 w-3.5" /> Setup Auth</button>
-            </div>
+        <button
+          onClick={onClose}
+          className="p-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="overflow-y-auto max-h-[calc(90vh-8rem)] p-5 space-y-4">
+        {!block ? (
+          <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+            Loading...
           </div>
+        ) : (
+          <>
+            {/* Name */}
+            <div>
+              <label className="text-[11px] text-muted-foreground block mb-1">Name</label>
+              <input
+                value={block.name || ""}
+                onChange={(e) => setBlock({ ...block, name: e.target.value })}
+                className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+
+            {/* Start URL */}
+            <div>
+              <label className="text-[11px] text-muted-foreground block mb-1">Start URL</label>
+              <input
+                value={block.startUrl || ""}
+                onChange={(e) => setBlock({ ...block, startUrl: e.target.value })}
+                placeholder="https://example.com"
+                className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+
+            {/* Auth */}
+            <div className="border-t border-border pt-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={block.authRequired || false}
+                    onChange={(e) => setBlock({ ...block, authRequired: e.target.checked })}
+                    className="rounded border-border"
+                  />
+                  <span className="text-sm">Authentication required</span>
+                </label>
+                {block.authRequired && (
+                  <button
+                    onClick={handleAuth}
+                    disabled={authenticating}
+                    className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 transition-colors disabled:opacity-50"
+                  >
+                    {authenticating ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : block.authStoragePath ? (
+                      <Shield className="h-3.5 w-3.5" />
+                    ) : (
+                      <KeyRound className="h-3.5 w-3.5" />
+                    )}
+                    {authenticating
+                      ? "Launching..."
+                      : block.authStoragePath
+                      ? "Re-authenticate"
+                      : "Authenticate"}
+                  </button>
+                )}
+              </div>
+              {block.authRequired && block.authStoragePath && (
+                <p className="text-xs text-emerald-500 flex items-center gap-1">
+                  <Check className="h-3 w-3" /> Auth credentials saved
+                </p>
+              )}
+              {authMessage && (
+                <p
+                  className={`text-xs ${
+                    authMessage.startsWith("Error") || authMessage.startsWith("Failed")
+                      ? "text-destructive"
+                      : "text-amber-400"
+                  }`}
+                >
+                  {authMessage}
+                </p>
+              )}
+            </div>
+          </>
         )}
-        <button onClick={save} disabled={saving} className="flex items-center gap-1 text-sm px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">
-          <Save className="h-3.5 w-3.5" /> {saving ? "Saving..." : "Save"}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-border">
+        <button
+          onClick={onClose}
+          className="text-sm px-4 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={save}
+          disabled={saving || !block}
+          className="flex items-center gap-1.5 text-sm px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+        >
+          <Save className="h-3.5 w-3.5" />
+          {saving ? "Saving..." : "Save"}
         </button>
       </div>
     </div>

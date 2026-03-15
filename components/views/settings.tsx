@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Save, Settings as SettingsIcon } from "lucide-react";
+import { X, Key, Check } from "lucide-react";
 
 type Props = {
   onClose: () => void;
@@ -10,13 +10,10 @@ type Props = {
 export function SettingsView({ onClose }: Props) {
   const [settings, setSettings] = useState<any>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings").then((r) => r.json()).then(setSettings);
   }, []);
-
-  if (!settings) return <div className="flex-1 flex items-center justify-center text-zinc-500">Loading...</div>;
 
   const save = async () => {
     setSaving(true);
@@ -26,64 +23,160 @@ export function SettingsView({ onClose }: Props) {
       body: JSON.stringify(settings),
     });
     setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    onClose();
   };
 
+  const providers = [
+    { value: "claude-cli", label: "Claude Code CLI", desc: "No API key — uses local CLI" },
+    { value: "anthropic", label: "Anthropic API", desc: "Requires API key" },
+    { value: "openai", label: "OpenAI API", desc: "Requires API key" },
+  ];
+
   return (
-    <div className="flex-1 p-6 overflow-auto space-y-6">
-      <div className="flex items-center gap-2">
-        <SettingsIcon className="h-5 w-5 text-zinc-400" />
-        <h2 className="text-lg font-semibold">Settings</h2>
+    <div className="w-full max-w-lg mx-4 bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 className="text-sm font-semibold">Settings</h2>
+        <button
+          onClick={onClose}
+          className="p-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
-      {/* AI Provider */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 space-y-4">
-        <h3 className="font-medium text-sm">AI Provider</h3>
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-zinc-400">Provider</label>
-          <select value={settings.aiProvider} onChange={(e) => setSettings({ ...settings, aiProvider: e.target.value })} className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
-            <option value="claude-cli">Claude Code (local CLI — no API key)</option>
-            <option value="anthropic">Anthropic API</option>
-            <option value="openai">OpenAI API</option>
-          </select>
-        </div>
-
-        {settings.aiProvider === "openai" && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-400">OpenAI API Key</label>
-            <input type="password" value={settings.openaiApiKey} onChange={(e) => setSettings({ ...settings, openaiApiKey: e.target.value })} placeholder="sk-..." className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
+      {/* Body */}
+      <div className="overflow-y-auto max-h-[calc(90vh-8rem)] p-5 space-y-5">
+        {!settings ? (
+          <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+            Loading...
           </div>
-        )}
+        ) : (
+          <>
+            {/* AI Provider */}
+            <div className="space-y-3">
+              <label className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">
+                AI Provider
+              </label>
+              <div className="space-y-2">
+                {providers.map((p) => (
+                  <button
+                    key={p.value}
+                    onClick={() => setSettings({ ...settings, aiProvider: p.value })}
+                    className={`w-full flex items-center gap-3 p-3 rounded-lg text-left transition-colors ${
+                      settings.aiProvider === p.value
+                        ? "bg-primary/10 border border-primary/30"
+                        : "bg-secondary border border-border hover:bg-accent"
+                    }`}
+                  >
+                    <div
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        settings.aiProvider === p.value
+                          ? "border-primary"
+                          : "border-muted-foreground/30"
+                      }`}
+                    >
+                      {settings.aiProvider === p.value && (
+                        <div className="w-2 h-2 rounded-full bg-primary" />
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium">{p.label}</span>
+                      <p className="text-[11px] text-muted-foreground">{p.desc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
 
-        {settings.aiProvider === "anthropic" && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-400">Anthropic API Key</label>
-            <input type="password" value={settings.anthropicApiKey} onChange={(e) => setSettings({ ...settings, anthropicApiKey: e.target.value })} placeholder="sk-ant-..." className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-          </div>
-        )}
+              {settings.aiProvider === "openai" && (
+                <div>
+                  <label className="text-[11px] text-muted-foreground flex items-center gap-1 mb-1">
+                    <Key className="h-3 w-3" /> OpenAI API Key
+                  </label>
+                  <input
+                    type="password"
+                    value={settings.openaiApiKey || ""}
+                    onChange={(e) => setSettings({ ...settings, openaiApiKey: e.target.value })}
+                    placeholder="sk-..."
+                    className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+              )}
 
-        {settings.aiProvider === "claude-cli" && (
-          <p className="text-xs text-zinc-500">Uses the locally installed <code className="bg-zinc-800 px-1 rounded">claude</code> CLI. No API key needed.</p>
+              {settings.aiProvider === "anthropic" && (
+                <div>
+                  <label className="text-[11px] text-muted-foreground flex items-center gap-1 mb-1">
+                    <Key className="h-3 w-3" /> Anthropic API Key
+                  </label>
+                  <input
+                    type="password"
+                    value={settings.anthropicApiKey || ""}
+                    onChange={(e) => setSettings({ ...settings, anthropicApiKey: e.target.value })}
+                    placeholder="sk-ant-..."
+                    className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+              )}
+
+              {settings.aiProvider === "claude-cli" && (
+                <p className="text-[11px] text-emerald-500 flex items-center gap-1.5 p-2 bg-emerald-500/5 rounded-lg">
+                  <Check className="h-3 w-3" /> Uses local{" "}
+                  <code className="bg-muted px-1 rounded text-foreground">claude</code> CLI. No API
+                  key needed.
+                </p>
+              )}
+            </div>
+
+            {/* Defaults */}
+            <div className="space-y-3">
+              <label className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">
+                Defaults
+              </label>
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">
+                  Default Extension Path
+                </label>
+                <input
+                  value={settings.defaultExtensionPath || ""}
+                  onChange={(e) =>
+                    setSettings({ ...settings, defaultExtensionPath: e.target.value })
+                  }
+                  placeholder="../iframe-bridge-extension"
+                  className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.defaultHeadless || false}
+                  onChange={(e) =>
+                    setSettings({ ...settings, defaultHeadless: e.target.checked })
+                  }
+                  className="rounded border-border"
+                />
+                <span className="text-sm">Run tests headless by default</span>
+              </label>
+            </div>
+          </>
         )}
       </div>
 
-      {/* Defaults */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 space-y-4">
-        <h3 className="font-medium text-sm">Defaults</h3>
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-zinc-400">Default Extension Path</label>
-          <input value={settings.defaultExtensionPath} onChange={(e) => setSettings({ ...settings, defaultExtensionPath: e.target.value })} placeholder="../iframe-bridge-extension" className="w-full bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
-        </div>
-        <div className="flex items-center gap-2">
-          <input type="checkbox" id="defaultHeadless" checked={settings.defaultHeadless} onChange={(e) => setSettings({ ...settings, defaultHeadless: e.target.checked })} className="rounded border-zinc-600" />
-          <label htmlFor="defaultHeadless" className="text-sm">Run tests headless by default</label>
-        </div>
+      {/* Footer */}
+      <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-border">
+        <button
+          onClick={onClose}
+          className="text-sm px-4 py-2 rounded-lg bg-secondary hover:bg-accent text-foreground transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={save}
+          disabled={saving || !settings}
+          className="text-sm px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+        >
+          {saving ? "Saving..." : "Save"}
+        </button>
       </div>
-
-      <button onClick={save} disabled={saving} className="flex items-center gap-1 text-sm px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">
-        <Save className="h-3.5 w-3.5" /> {saving ? "Saving..." : saved ? "Saved!" : "Save Settings"}
-      </button>
     </div>
   );
 }

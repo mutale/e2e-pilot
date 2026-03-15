@@ -160,7 +160,7 @@ export default function Home() {
       return (
         <div className="flex-1 flex items-center justify-center">
           <div className="flex items-center gap-3 text-zinc-500">
-            <div className="w-5 h-5 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
             Loading...
           </div>
         </div>
@@ -235,23 +235,11 @@ export default function Home() {
       )}
       {state.modal === "block-edit" && state.selectedBlockId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-card rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
-            <BlockDetail
-              blockId={state.selectedBlockId}
-              tree={tree}
-              onRun={handleRun}
-              onDelete={async () => {
-                if (!confirm("Delete this block? This cannot be undone.")) return;
-                await fetch(`/api/blocks/${state.selectedBlockId}`, { method: "DELETE" });
-                await refresh();
-                closeModal();
-                goHome();
-              }}
-              onRefresh={refresh}
-              onSelect={handleNavigate}
-              onAdd={handleAdd}
-            />
-          </div>
+          <BlockDetail
+            blockId={state.selectedBlockId}
+            onClose={closeModal}
+            onRefresh={() => { refresh(); closeModal(); }}
+          />
         </div>
       )}
     </div>
