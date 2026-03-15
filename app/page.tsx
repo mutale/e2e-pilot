@@ -1,23 +1,30 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { TopBar, type Breadcrumb } from "@/components/top-bar";
 import { Sidebar } from "@/components/sidebar";
 import { Dashboard } from "@/components/views/dashboard";
 import { BlockDetail } from "@/components/views/block-detail";
-import { ScopeDetail } from "@/components/views/scope-detail";
-import { SectionDetail } from "@/components/views/section-detail";
 import { TestDetail } from "@/components/views/test-detail";
 import { SettingsView } from "@/components/views/settings";
+import { ScopeContent } from "@/components/scope-content";
 import { useTreeData } from "@/lib/hooks/use-tree-data";
 
-type Selection = {
-  id: string;
-  type: "block" | "scope" | "section" | "test" | "settings" | "dashboard";
+type AppState = {
+  selectedBlockId: string | null;
+  selectedScopeId: string | null;
+  selectedTestId: string | null;
+  modal: "settings" | "block-edit" | null;
 };
 
 export default function Home() {
   const { tree, loading, refresh } = useTreeData();
-  const [selection, setSelection] = useState<Selection>({ id: "", type: "dashboard" });
+  const [state, setState] = useState<AppState>({
+    selectedBlockId: null,
+    selectedScopeId: null,
+    selectedTestId: null,
+    modal: null,
+  });
 
   // SSE listener for real-time updates
   useEffect(() => {
@@ -31,9 +38,48 @@ export default function Home() {
     return () => eventSource.close();
   }, [refresh]);
 
-  const handleSelect = useCallback((id: string, type: string) => {
-    setSelection({ id, type: type as Selection["type"] });
+  // Navigation handlers
+  const selectBlock = useCallback((blockId: string) => {
+    setState((s) => ({ ...s, selectedBlockId: blockId, selectedScopeId: null, selectedTestId: null }));
   }, []);
+
+  const selectScope = useCallback((scopeId: string) => {
+    setState((s) => ({ ...s, selectedScopeId: scopeId, selectedTestId: null }));
+  }, []);
+
+  const selectTest = useCallback((testId: string) => {
+    setState((s) => ({ ...s, selectedTestId: testId }));
+  }, []);
+
+  const goHome = useCallback(() => {
+    setState((s) => ({ ...s, selectedBlockId: null, selectedScopeId: null, selectedTestId: null }));
+  }, []);
+
+  const openModal = useCallback((modal: AppState["modal"]) => {
+    setState((s) => ({ ...s, modal }));
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setState((s) => ({ ...s, modal: null }));
+  }, []);
+
+  // Legacy navigate handler used by TopBar breadcrumbs
+  const handleNavigate = useCallback((id: string, type: string) => {
+    if (type === "block") selectBlock(id);
+    else if (type === "scope") selectScope(id);
+    else if (type === "test") selectTest(id);
+  }, [selectBlock, selectScope, selectTest]);
+
+  const handleAddBlock = useCallback(async () => {
+    const res = await fetch("/api/blocks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "New Block", startUrl: "" }),
+    });
+    const created = await res.json();
+    await refresh();
+    selectBlock(created.id);
+  }, [refresh, selectBlock]);
 
   const handleAdd = useCallback(async (parentId: string, childType: string) => {
     const endpoints: Record<string, { url: string; body: Record<string, string> }> = {
@@ -51,36 +97,22 @@ export default function Home() {
     });
     const created = await res.json();
     await refresh();
-    setSelection({ id: created.id, type: childType as Selection["type"] });
-  }, [refresh]);
 
-  const handleAddBlock = useCallback(async () => {
-    const res = await fetch("/api/blocks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "New Block", startUrl: "" }),
-    });
-    const created = await res.json();
+    if (childType === "scope") {
+      // When adding a scope, select the block (to show the block detail with the new scope)
+      selectScope(created.id);
+    } else if (childType === "test") {
+      // When adding a test, keep current scope selected
+      selectTest(created.id);
+    }
+  }, [refresh, selectScope, selectTest]);
+
+  const handleDeleteTest = useCallback(async (testId: string) => {
+    if (!confirm("Delete this test? This cannot be undone.")) return;
+    await fetch(`/api/test-cases/${testId}`, { method: "DELETE" });
     await refresh();
-    setSelection({ id: created.id, type: "block" });
+    setState((s) => ({ ...s, selectedTestId: null }));
   }, [refresh]);
-
-  const handleDelete = useCallback(async () => {
-    const endpoints: Record<string, string> = {
-      block: `/api/blocks/${selection.id}`,
-      scope: `/api/scopes/${selection.id}`,
-      section: `/api/sections/${selection.id}`,
-      test: `/api/test-cases/${selection.id}`,
-    };
-    const url = endpoints[selection.type];
-    if (!url) return;
-
-    if (!confirm(`Delete this ${selection.type}? This cannot be undone.`)) return;
-
-    await fetch(url, { method: "DELETE" });
-    await refresh();
-    setSelection({ id: "", type: "dashboard" });
-  }, [selection, refresh]);
 
   const handleRun = useCallback(async (targetType: string, targetId: string, headed?: boolean) => {
     await fetch("/api/runs", {
@@ -91,35 +123,137 @@ export default function Home() {
     refresh();
   }, [refresh]);
 
-  const renderMainPanel = () => {
-    switch (selection.type) {
-      case "settings":
-        return <SettingsView onClose={() => setSelection({ id: "", type: "dashboard" })} />;
-      case "block":
-        return <BlockDetail blockId={selection.id} onRun={handleRun} onDelete={handleDelete} onRefresh={refresh} />;
-      case "scope":
-        return <ScopeDetail scopeId={selection.id} onRun={handleRun} onDelete={handleDelete} onRefresh={refresh} />;
-      case "section":
-        return <SectionDetail sectionId={selection.id} onRun={handleRun} onDelete={handleDelete} onRefresh={refresh} onSelect={handleSelect} />;
-      case "test":
-        return <TestDetail testCaseId={selection.id} onRun={handleRun} onDelete={handleDelete} onRefresh={refresh} />;
-      default:
-        return <Dashboard tree={tree} onSelect={handleSelect} onRun={handleRun} />;
+  // Build breadcrumbs from current state
+  const breadcrumbs = useMemo((): Breadcrumb[] => {
+    const crumbs: Breadcrumb[] = [];
+    if (!state.selectedBlockId && !state.selectedScopeId && !state.selectedTestId) return crumbs;
+
+    for (const block of tree) {
+      if (block.id === state.selectedBlockId || block.children?.some((s) => s.id === state.selectedScopeId)) {
+        if (state.selectedBlockId || state.selectedScopeId) {
+          crumbs.push({ label: block.name, id: block.id, type: "block" });
+        }
+        for (const scope of block.children || []) {
+          if (scope.id === state.selectedScopeId) {
+            crumbs.push({ label: scope.name, id: scope.id, type: "scope" });
+            if (state.selectedTestId) {
+              // Find test name across sections
+              for (const section of scope.children || []) {
+                const test = section.children?.find((t) => t.id === state.selectedTestId);
+                if (test) {
+                  crumbs.push({ label: test.name, id: test.id, type: "test" });
+                  break;
+                }
+              }
+            }
+            return crumbs;
+          }
+        }
+        return crumbs;
+      }
     }
+    return crumbs;
+  }, [state.selectedBlockId, state.selectedScopeId, state.selectedTestId, tree]);
+
+  const renderMainPanel = () => {
+    if (loading) {
+      return (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex items-center gap-3 text-zinc-500">
+            <div className="w-5 h-5 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+            Loading...
+          </div>
+        </div>
+      );
+    }
+
+    if (state.selectedTestId) {
+      return (
+        <TestDetail
+          testCaseId={state.selectedTestId}
+          onRun={handleRun}
+          onDelete={() => handleDeleteTest(state.selectedTestId!)}
+          onRefresh={refresh}
+        />
+      );
+    }
+
+    if (state.selectedScopeId) {
+      return (
+        <ScopeContent
+          scopeId={state.selectedScopeId}
+          tree={tree}
+          onSelectTest={selectTest}
+          onRun={handleRun}
+          onRefresh={refresh}
+          onAdd={handleAdd}
+        />
+      );
+    }
+
+    return (
+      <Dashboard
+        tree={tree}
+        onSelect={handleNavigate}
+        onRun={handleRun}
+        onAddBlock={handleAddBlock}
+      />
+    );
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar
-        tree={tree}
-        loading={loading}
-        selectedId={selection.id}
-        onSelect={handleSelect}
-        onAdd={handleAdd}
-        onAddBlock={handleAddBlock}
-        onOpenSettings={() => setSelection({ id: "", type: "settings" })}
+    <div className="flex flex-col h-screen">
+      <TopBar
+        breadcrumbs={breadcrumbs}
+        onNavigate={handleNavigate}
+        onHome={goHome}
+        onOpenSettings={() => openModal("settings")}
       />
-      {renderMainPanel()}
+      <div className="flex flex-1 overflow-hidden">
+        {tree.length > 0 && (
+          <Sidebar
+            tree={tree}
+            selectedBlockId={state.selectedBlockId}
+            selectedScopeId={state.selectedScopeId}
+            onSelectBlock={selectBlock}
+            onSelectScope={selectScope}
+            onAddBlock={handleAddBlock}
+            onAddScope={(blockId) => handleAdd(blockId, "scope")}
+            onEditBlock={() => openModal("block-edit")}
+          />
+        )}
+        <main className="flex-1 overflow-y-auto">
+          {renderMainPanel()}
+        </main>
+      </div>
+
+      {/* Modals */}
+      {state.modal === "settings" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <SettingsView onClose={closeModal} />
+        </div>
+      )}
+      {state.modal === "block-edit" && state.selectedBlockId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-card rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
+            <BlockDetail
+              blockId={state.selectedBlockId}
+              tree={tree}
+              onRun={handleRun}
+              onDelete={async () => {
+                if (!confirm("Delete this block? This cannot be undone.")) return;
+                await fetch(`/api/blocks/${state.selectedBlockId}`, { method: "DELETE" });
+                await refresh();
+                closeModal();
+                goHome();
+              }}
+              onRefresh={refresh}
+              onSelect={handleNavigate}
+              onAdd={handleAdd}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
