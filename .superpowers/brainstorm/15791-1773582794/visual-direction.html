@@ -1,0 +1,107 @@
+<h2>What visual personality should E2E Pilot have?</h2>
+<p class="subtitle">Pick the direction that feels right for a testing tool you'd actually enjoy using</p>
+
+<div class="cards">
+  <!-- Option A: Developer Terminal -->
+  <div class="card" data-choice="terminal" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #0a0e17; padding: 24px; font-family: monospace; color: #e2e8f0;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
+        <div style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e;"></div>
+        <span style="color: #22c55e; font-size: 13px; font-weight: 600;">E2E PILOT</span>
+        <span style="color: #475569; font-size: 11px; margin-left: auto;">v1.0.0</span>
+      </div>
+      <div style="background: #111827; border: 1px solid #1e293b; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+          <span style="color: #22c55e; font-size: 11px;">●</span>
+          <span style="font-size: 12px; color: #94a3b8;">Login Flow</span>
+          <span style="background: #052e16; color: #22c55e; font-size: 10px; padding: 2px 8px; border-radius: 4px; margin-left: auto;">PASS</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+          <span style="color: #ef4444; font-size: 11px;">●</span>
+          <span style="font-size: 12px; color: #94a3b8;">Cart Checkout</span>
+          <span style="background: #2a0a0a; color: #ef4444; font-size: 10px; padding: 2px 8px; border-radius: 4px; margin-left: auto;">FAIL</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="color: #475569; font-size: 11px;">○</span>
+          <span style="font-size: 12px; color: #64748b;">Search & Filter</span>
+          <span style="background: #1e293b; color: #64748b; font-size: 10px; padding: 2px 8px; border-radius: 4px; margin-left: auto;">PENDING</span>
+        </div>
+      </div>
+      <div style="font-size: 10px; color: #475569;">$ playwright test --headed</div>
+    </div>
+    <div class="card-body">
+      <h3>A. Terminal / Hacker</h3>
+      <p>Dark, monospace-heavy, command-line inspired. Dense information display. Feels like a power tool for developers. Think: Linear meets a terminal.</p>
+    </div>
+  </div>
+
+  <!-- Option B: Clean Minimal -->
+  <div class="card" data-choice="minimal" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #fafafa; padding: 24px; font-family: -apple-system, sans-serif; color: #18181b;">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+        <div style="width: 28px; height: 28px; border-radius: 6px; background: #18181b; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: 700;">E</div>
+        <span style="font-size: 14px; font-weight: 600; letter-spacing: -0.3px;">E2E Pilot</span>
+      </div>
+      <div style="margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; padding: 10px 12px; border: 1px solid #e4e4e7; border-radius: 8px; margin-bottom: 8px; background: white;">
+          <div style="width: 6px; height: 6px; border-radius: 50%; background: #22c55e; margin-right: 10px;"></div>
+          <span style="font-size: 13px; flex: 1;">Login Flow</span>
+          <span style="font-size: 11px; color: #a1a1aa;">2s ago</span>
+        </div>
+        <div style="display: flex; align-items: center; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 8px; margin-bottom: 8px; background: #fff5f5;">
+          <div style="width: 6px; height: 6px; border-radius: 50%; background: #ef4444; margin-right: 10px;"></div>
+          <span style="font-size: 13px; flex: 1;">Cart Checkout</span>
+          <span style="font-size: 11px; color: #ef4444;">Failed</span>
+        </div>
+        <div style="display: flex; align-items: center; padding: 10px 12px; border: 1px solid #e4e4e7; border-radius: 8px; background: white;">
+          <div style="width: 6px; height: 6px; border-radius: 50%; background: #d4d4d8; margin-right: 10px;"></div>
+          <span style="font-size: 13px; flex: 1; color: #a1a1aa;">Search & Filter</span>
+          <span style="font-size: 11px; color: #a1a1aa;">Pending</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Clean Minimal</h3>
+      <p>Lots of whitespace, subtle borders, light mode first. Calm and professional. Prioritizes clarity over density. Think: Notion meets Vercel dashboard.</p>
+    </div>
+  </div>
+
+  <!-- Option C: Bold & Vibrant -->
+  <div class="card" data-choice="vibrant" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #0f0f23; padding: 24px; font-family: -apple-system, sans-serif; color: #e2e8f0;">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+        <div style="width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #8b5cf6, #06b6d4); display: flex; align-items: center; justify-content: center;">
+          <span style="color: white; font-size: 14px; font-weight: 800;">E</span>
+        </div>
+        <span style="font-size: 14px; font-weight: 700; background: linear-gradient(90deg, #8b5cf6, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">E2E Pilot</span>
+      </div>
+      <div style="background: #16163a; border: 1px solid #2e2e5e; border-radius: 10px; padding: 14px; margin-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <div style="width: 22px; height: 22px; border-radius: 6px; background: #052e16; display: flex; align-items: center; justify-content: center;">
+            <span style="color: #22c55e; font-size: 11px;">✓</span>
+          </div>
+          <span style="font-size: 13px; flex: 1;">Login Flow</span>
+          <div style="background: linear-gradient(90deg, #22c55e44, transparent); height: 4px; width: 60px; border-radius: 2px;"></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <div style="width: 22px; height: 22px; border-radius: 6px; background: #2a0a0a; display: flex; align-items: center; justify-content: center;">
+            <span style="color: #ef4444; font-size: 11px;">✗</span>
+          </div>
+          <span style="font-size: 13px; flex: 1;">Cart Checkout</span>
+          <div style="background: linear-gradient(90deg, #ef444444, transparent); height: 4px; width: 60px; border-radius: 2px;"></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 22px; height: 22px; border-radius: 6px; background: #1e1e3f; display: flex; align-items: center; justify-content: center;">
+            <span style="color: #6366f1; font-size: 11px;">◦</span>
+          </div>
+          <span style="font-size: 13px; color: #6b7280; flex: 1;">Search & Filter</span>
+          <div style="background: #1e1e3f; height: 4px; width: 60px; border-radius: 2px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Bold & Vibrant</h3>
+      <p>Rich gradients, glowing accents, deep dark background. Feels premium and modern. Energy without chaos. Think: Arc browser meets GitHub Copilot.</p>
+    </div>
+  </div>
+</div>

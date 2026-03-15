@@ -55,11 +55,16 @@ export function BlockDetail({ blockId, onClose, onRefresh }: Props) {
   };
 
   return (
-    <div className="w-full max-w-lg mx-4 bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
+    <div className="w-full max-w-lg mx-0 md:mx-4 bg-card border border-border rounded-t-xl md:rounded-xl shadow-2xl overflow-hidden max-h-[90vh] md:max-h-none">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-border">
         <div className="flex items-center gap-2">
-          <Globe className="h-4 w-4 text-blue-500" />
+          <div
+            className="w-6 h-6 rounded-md flex items-center justify-center"
+            style={{ background: "var(--gradient-accent)" }}
+          >
+            <Globe className="h-3.5 w-3.5 text-white" />
+          </div>
           <h2 className="text-sm font-semibold">Block Settings</h2>
         </div>
         <button

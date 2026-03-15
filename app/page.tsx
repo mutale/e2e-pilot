@@ -25,6 +25,7 @@ export default function Home() {
     selectedTestId: null,
     modal: null,
   });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // SSE listener for real-time updates
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function Home() {
 
   const selectScope = useCallback((scopeId: string) => {
     setState((s) => ({ ...s, selectedScopeId: scopeId, selectedTestId: null }));
+    setSidebarOpen(false);
   }, []);
 
   const selectTest = useCallback((testId: string) => {
@@ -53,6 +55,7 @@ export default function Home() {
 
   const goHome = useCallback(() => {
     setState((s) => ({ ...s, selectedBlockId: null, selectedScopeId: null, selectedTestId: null }));
+    setSidebarOpen(false);
   }, []);
 
   const openModal = useCallback((modal: AppState["modal"]) => {
@@ -159,9 +162,9 @@ export default function Home() {
     if (loading) {
       return (
         <div className="flex-1 flex items-center justify-center">
-          <div className="flex items-center gap-3 text-zinc-500">
-            <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-            Loading...
+          <div className="flex items-center gap-3 text-muted-foreground">
+            <div className="gradient-spinner" />
+            <span className="text-sm">Loading...</span>
           </div>
         </div>
       );
@@ -201,6 +204,19 @@ export default function Home() {
     );
   };
 
+  const sidebarContent = tree.length > 0 && (
+    <Sidebar
+      tree={tree}
+      selectedBlockId={state.selectedBlockId}
+      selectedScopeId={state.selectedScopeId}
+      onSelectBlock={selectBlock}
+      onSelectScope={selectScope}
+      onAddBlock={handleAddBlock}
+      onAddScope={(blockId) => handleAdd(blockId, "scope")}
+      onEditBlock={() => openModal("block-edit")}
+    />
+  );
+
   return (
     <div className="flex flex-col h-screen">
       <TopBar
@@ -208,20 +224,30 @@ export default function Home() {
         onNavigate={handleNavigate}
         onHome={goHome}
         onOpenSettings={() => openModal("settings")}
+        onToggleSidebar={() => setSidebarOpen((o) => !o)}
+        showHamburger={tree.length > 0}
       />
       <div className="flex flex-1 overflow-hidden">
-        {tree.length > 0 && (
-          <Sidebar
-            tree={tree}
-            selectedBlockId={state.selectedBlockId}
-            selectedScopeId={state.selectedScopeId}
-            onSelectBlock={selectBlock}
-            onSelectScope={selectScope}
-            onAddBlock={handleAddBlock}
-            onAddScope={(blockId) => handleAdd(blockId, "scope")}
-            onEditBlock={() => openModal("block-edit")}
-          />
+        {/* Desktop sidebar - always visible on md+ */}
+        <div className="hidden md:block">
+          {sidebarContent}
+        </div>
+
+        {/* Mobile sidebar overlay */}
+        {sidebarOpen && (
+          <div className="fixed inset-0 z-40 md:hidden sidebar-overlay">
+            {/* Backdrop */}
+            <div
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              onClick={() => setSidebarOpen(false)}
+            />
+            {/* Sidebar panel */}
+            <div className="absolute inset-y-0 left-0 w-72 z-50 sidebar-slide">
+              {sidebarContent}
+            </div>
+          </div>
         )}
+
         <main className="flex-1 overflow-y-auto">
           {renderMainPanel()}
         </main>
@@ -229,12 +255,12 @@ export default function Home() {
 
       {/* Modals */}
       {state.modal === "settings" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm">
           <SettingsView onClose={closeModal} />
         </div>
       )}
       {state.modal === "block-edit" && state.selectedBlockId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm">
           <BlockDetail
             blockId={state.selectedBlockId}
             onClose={closeModal}

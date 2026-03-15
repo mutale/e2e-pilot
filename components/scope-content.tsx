@@ -113,7 +113,7 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
   if (!scope) {
     return (
       <div className="flex-1 flex items-center justify-center text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading...
+        <div className="gradient-spinner mr-2" /> <span className="text-sm">Loading...</span>
       </div>
     );
   }
@@ -146,7 +146,7 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="max-w-4xl mx-auto p-6 space-y-5">
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-5">
         {/* Scope Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -180,7 +180,7 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
 
         {/* Collapsible Config Panel */}
         {configOpen && (
-          <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <div className="bg-card border border-border rounded-lg p-5 space-y-4 card-shadow">
             <h3 className="text-sm font-medium">Scope Configuration</h3>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Name</label>
@@ -234,9 +234,15 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
 
         {/* Sections */}
         {sections.length === 0 ? (
-          <div className="bg-card border border-dashed border-border rounded-xl p-10 text-center space-y-3">
-            <FlaskConical className="h-8 w-8 text-muted-foreground/40 mx-auto" />
-            <p className="text-sm text-muted-foreground">No sections yet.</p>
+          <div className="bg-card border border-dashed border-border rounded-lg p-10 text-center space-y-3 card-shadow">
+            <div
+              className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto"
+              style={{ background: "var(--gradient-accent)", opacity: 0.15 }}
+            >
+              <FlaskConical className="h-6 w-6" style={{ color: "var(--primary)" }} />
+            </div>
+            <p className="text-sm text-muted-foreground font-medium">No sections yet</p>
+            <p className="text-xs text-muted-foreground/60">Add a section to start organizing your tests.</p>
             <button
               onClick={() => onAdd(scopeId, "section")}
               className="inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
@@ -300,7 +306,7 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
                         <button
                           key={test.id}
                           onClick={() => onSelectTest(test.id)}
-                          className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-accent transition-colors text-left group"
+                          className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-accent transition-all text-left group"
                         >
                           <StatusDot status={test.status} />
                           <span className="flex-1 text-sm truncate group-hover:text-foreground">

@@ -85,7 +85,7 @@ export function TestDetail({ testCaseId, onRun, onDelete, onRefresh }: Props) {
   if (!tc)
     return (
       <div className="flex-1 flex items-center justify-center text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading...
+        <div className="gradient-spinner mr-2" /> <span className="text-sm">Loading...</span>
       </div>
     );
 
@@ -135,9 +135,9 @@ export function TestDetail({ testCaseId, onRun, onDelete, onRefresh }: Props) {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-full min-h-0">
+    <div className="flex flex-col md:flex-row h-full min-h-0">
       {/* ── Left pane ── */}
-      <div className="lg:w-[40%] flex flex-col border-b border-border lg:border-b-0 lg:border-r lg:border-border overflow-y-auto">
+      <div className="md:w-[40%] flex flex-col border-b border-border md:border-b-0 md:border-r md:border-border overflow-y-auto">
         <div className="p-5 space-y-4 flex flex-col flex-1">
           {/* Name + badges */}
           <div className="space-y-2">
@@ -269,7 +269,7 @@ export function TestDetail({ testCaseId, onRun, onDelete, onRefresh }: Props) {
       </div>
 
       {/* ── Right pane ── */}
-      <div className="lg:w-[60%] flex flex-col overflow-y-auto">
+      <div className="md:w-[60%] flex flex-col overflow-y-auto">
         <div className="p-5 space-y-4 flex flex-col flex-1">
           {/* Code header */}
           <div className="flex items-center justify-between">
@@ -316,9 +316,14 @@ export function TestDetail({ testCaseId, onRun, onDelete, onRefresh }: Props) {
             </pre>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-10 space-y-3">
-              <Sparkles className="h-10 w-10 text-muted-foreground/30" />
-              <p className="text-sm text-muted-foreground">No code generated yet.</p>
-              <p className="text-xs text-muted-foreground/60">
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                style={{ background: "var(--gradient-accent)", opacity: 0.15 }}
+              >
+                <Sparkles className="h-7 w-7" style={{ color: "var(--primary)" }} />
+              </div>
+              <p className="text-sm text-muted-foreground font-medium">No code generated yet</p>
+              <p className="text-xs text-muted-foreground/60 max-w-[220px]">
                 Write a description and click &ldquo;Generate&rdquo; in the left panel.
               </p>
             </div>

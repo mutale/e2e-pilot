@@ -1,0 +1,150 @@
+<h2>Test Detail: Tabs vs Split Pane</h2>
+<p class="subtitle">How should you interact with a test case's description, code, and history?</p>
+
+<div class="cards">
+  <!-- Option A: Single scroll -->
+  <div class="card" data-choice="single-scroll" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #09090b; padding: 16px; font-family: -apple-system, sans-serif; color: #fafafa; min-height: 300px;">
+      <!-- Header -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <div>
+          <div style="font-size: 14px; font-weight: 600;">Login with valid credentials</div>
+          <div style="display: flex; gap: 6px; margin-top: 4px;">
+            <span style="background: #052e16; color: #22c55e; font-size: 9px; padding: 2px 8px; border-radius: 4px;">PASSED</span>
+            <span style="background: #18182f; color: #a1a1aa; font-size: 9px; padding: 2px 8px; border-radius: 4px;">Code ready</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 4px;">
+          <div style="padding: 4px 10px; border-radius: 5px; background: #7c3aed; color: white; font-size: 10px;">▶ Run</div>
+          <div style="padding: 4px 10px; border-radius: 5px; background: #1a1a2e; color: #a1a1aa; font-size: 10px;">👁 Watch</div>
+        </div>
+      </div>
+
+      <!-- Description section -->
+      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 4px; font-weight: 600;">Description</div>
+      <div style="background: #111118; border: 1px solid #1a1a2e; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-size: 11px; color: #a1a1aa;">
+        Navigate to login page, enter valid email and password, click submit, verify redirect to dashboard...
+      </div>
+      <div style="display: flex; gap: 4px; margin-bottom: 16px;">
+        <div style="padding: 3px 8px; border-radius: 4px; background: #1a1a2e; color: #c4b5fd; font-size: 9px;">✨ Regenerate</div>
+        <div style="padding: 3px 8px; border-radius: 4px; background: #1a1a2e; color: #a1a1aa; font-size: 9px;">Save</div>
+      </div>
+
+      <!-- Code section -->
+      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 4px; font-weight: 600;">Generated Code</div>
+      <div style="background: #0a0a12; border: 1px solid #1a1a2e; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-family: monospace; font-size: 10px; color: #71717a; line-height: 1.6;">
+        <span style="color: #c084fc;">test</span>(<span style="color: #22d3ee;">'login with valid creds'</span>, <span style="color: #c084fc;">async</span> ({ page }) => {<br>
+        &nbsp;&nbsp;<span style="color: #c084fc;">await</span> page.<span style="color: #22d3ee;">goto</span>(<span style="color: #22d3ee;">'/login'</span>);<br>
+        &nbsp;&nbsp;<span style="color: #52525b;">// ...</span><br>
+        });
+      </div>
+
+      <!-- History collapsed -->
+      <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 4px; font-weight: 600;">Run History (3)</div>
+      <div style="display: flex; gap: 4px;">
+        <div style="padding: 4px 8px; background: #052e16; border-radius: 4px; font-size: 9px; color: #22c55e;">✓ 12:04</div>
+        <div style="padding: 4px 8px; background: #052e16; border-radius: 4px; font-size: 9px; color: #22c55e;">✓ 11:30</div>
+        <div style="padding: 4px 8px; background: #2a0a0a; border-radius: 4px; font-size: 9px; color: #ef4444;">✗ 10:15</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Single Scrollable Page</h3>
+      <p>Everything stacked vertically: description, code, history. No tabs, no hidden content. Scroll to see it all.</p>
+    </div>
+  </div>
+
+  <!-- Option B: Split pane -->
+  <div class="card" data-choice="split-pane" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #09090b; padding: 16px; font-family: -apple-system, sans-serif; color: #fafafa; min-height: 300px;">
+      <div style="display: flex; gap: 12px; min-height: 270px;">
+        <!-- Left: description + controls -->
+        <div style="width: 45%; display: flex; flex-direction: column;">
+          <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">Login with valid credentials</div>
+          <div style="display: flex; gap: 4px; margin-bottom: 10px;">
+            <span style="background: #052e16; color: #22c55e; font-size: 9px; padding: 2px 8px; border-radius: 4px;">PASSED</span>
+          </div>
+
+          <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 4px; font-weight: 600;">Description</div>
+          <div style="background: #111118; border: 1px solid #1a1a2e; border-radius: 6px; padding: 10px; font-size: 11px; color: #a1a1aa; flex: 1;">
+            Navigate to login page, enter valid email and password, click submit, verify redirect to dashboard...
+          </div>
+
+          <div style="display: flex; gap: 4px; margin-top: 8px;">
+            <div style="padding: 4px 10px; border-radius: 5px; background: #7c3aed; color: white; font-size: 10px;">▶ Run</div>
+            <div style="padding: 4px 10px; border-radius: 5px; background: #1a1a2e; color: #a1a1aa; font-size: 10px;">👁 Watch</div>
+            <div style="padding: 4px 10px; border-radius: 5px; background: #1a1a2e; color: #c4b5fd; font-size: 10px;">✨ Generate</div>
+          </div>
+
+          <!-- Run history mini -->
+          <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #1a1a2e;">
+            <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 4px; font-weight: 600;">Last runs</div>
+            <div style="display: flex; gap: 4px;">
+              <div style="padding: 3px 6px; background: #052e16; border-radius: 3px; font-size: 8px; color: #22c55e;">✓ 12:04</div>
+              <div style="padding: 3px 6px; background: #052e16; border-radius: 3px; font-size: 8px; color: #22c55e;">✓ 11:30</div>
+              <div style="padding: 3px 6px; background: #2a0a0a; border-radius: 3px; font-size: 8px; color: #ef4444;">✗ 10:15</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: code -->
+        <div style="width: 55%; display: flex; flex-direction: column;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; font-weight: 600;">Generated Code</div>
+            <div style="padding: 2px 6px; border-radius: 3px; background: #1a1a2e; color: #a1a1aa; font-size: 9px; cursor: pointer;">Edit</div>
+          </div>
+          <div style="background: #0a0a12; border: 1px solid #1a1a2e; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 10px; color: #71717a; line-height: 1.7; flex: 1;">
+            <span style="color: #c084fc;">import</span> { <span style="color: #fafafa;">test</span>, <span style="color: #fafafa;">expect</span> } <span style="color: #c084fc;">from</span> <span style="color: #22d3ee;">'@playwright/test'</span>;<br><br>
+            <span style="color: #c084fc;">test</span>(<span style="color: #22d3ee;">'login with valid creds'</span>, <span style="color: #c084fc;">async</span> ({ <span style="color: #fafafa;">page</span> }) => {<br>
+            &nbsp;&nbsp;<span style="color: #c084fc;">await</span> page.<span style="color: #22d3ee;">goto</span>(<span style="color: #22d3ee;">'/login'</span>);<br>
+            &nbsp;&nbsp;<span style="color: #c084fc;">await</span> page.<span style="color: #22d3ee;">fill</span>(<span style="color: #22d3ee;">'#email'</span>, <span style="color: #22d3ee;">'user@test.com'</span>);<br>
+            &nbsp;&nbsp;<span style="color: #c084fc;">await</span> page.<span style="color: #22d3ee;">fill</span>(<span style="color: #22d3ee;">'#pass'</span>, <span style="color: #22d3ee;">'secret'</span>);<br>
+            &nbsp;&nbsp;<span style="color: #c084fc;">await</span> page.<span style="color: #22d3ee;">click</span>(<span style="color: #22d3ee;">'button[type=submit]'</span>);<br>
+            &nbsp;&nbsp;<span style="color: #c084fc;">await</span> <span style="color: #22d3ee;">expect</span>(page).<span style="color: #22d3ee;">toHaveURL</span>(<span style="color: #22d3ee;">'/dashboard'</span>);<br>
+            });
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Split Pane</h3>
+      <p>Description + controls on the left, code always visible on the right. Run history tucked under the description. See everything at once.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top: 20px;">
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>A. Single Scroll — Pros</h4>
+      <ul>
+        <li>Simple mental model — everything in order</li>
+        <li>Full width for code (easier to read long lines)</li>
+        <li>Works great on narrow screens</li>
+        <li>Easy to scan all info top to bottom</li>
+      </ul>
+      <h4 style="margin-top: 12px; color: #ef4444;">Cons</h4>
+      <ul>
+        <li>Can't see description while reading code</li>
+        <li>Have to scroll back and forth when editing</li>
+        <li>Code gets pushed down if description is long</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>B. Split Pane — Pros</h4>
+      <ul>
+        <li>See description and code simultaneously</li>
+        <li>Edit description, see code update — no scrolling</li>
+        <li>Feels like an IDE (familiar to devs)</li>
+        <li>Actions always visible, not buried below scroll</li>
+      </ul>
+      <h4 style="margin-top: 12px; color: #ef4444;">Cons</h4>
+      <ul>
+        <li>Less width for code (might truncate long lines)</li>
+        <li>Cramped on small screens — needs responsive fallback</li>
+        <li>Slightly more complex to implement</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top: 16px;">Click the one you prefer</p>

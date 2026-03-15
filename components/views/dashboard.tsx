@@ -39,23 +39,23 @@ function StatusDot({ status }: { status?: string }) {
   const extra = status === "running" ? " animate-pulse" : "";
   return (
     <div
-      className={`w-2 h-2 rounded-full${extra}`}
+      className={`w-2.5 h-2.5 rounded-full${extra}`}
       style={styles[status || ""] || { backgroundColor: "var(--status-pending-text)" }}
     />
   );
 }
 
 function ProgressBar({ passed, failed, total }: { passed: number; failed: number; total: number }) {
-  if (total === 0) return <div className="w-full h-1 bg-muted rounded-full" />;
+  if (total === 0) return <div className="w-full h-1.5 bg-muted rounded-full" />;
   const passedPct = (passed / total) * 100;
   const failedPct = (failed / total) * 100;
   return (
-    <div className="w-full h-1 bg-muted rounded-full overflow-hidden flex">
+    <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden flex">
       {passedPct > 0 && (
-        <div className="h-full" style={{ width: `${passedPct}%`, backgroundColor: "var(--status-passed-text)" }} />
+        <div className="h-full rounded-full" style={{ width: `${passedPct}%`, backgroundColor: "var(--status-passed-text)" }} />
       )}
       {failedPct > 0 && (
-        <div className="h-full" style={{ width: `${failedPct}%`, backgroundColor: "var(--status-failed-text)" }} />
+        <div className="h-full rounded-full" style={{ width: `${failedPct}%`, backgroundColor: "var(--status-failed-text)" }} />
       )}
     </div>
   );
@@ -66,8 +66,11 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
     return (
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="max-w-md w-full text-center space-y-6">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <Rocket className="h-8 w-8 text-primary" />
+          <div
+            className="mx-auto w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg"
+            style={{ background: "var(--gradient-accent)" }}
+          >
+            <Rocket className="h-8 w-8 text-white" />
           </div>
           <div>
             <h2 className="text-xl font-bold mb-2">Welcome to E2E Pilot</h2>
@@ -76,19 +79,28 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 text-left">
-            <div className="p-3 rounded-lg bg-card border border-border">
-              <Layers className="h-4 w-4 text-primary mb-2" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+            <div className="p-3 rounded-lg bg-card border border-border card-shadow transition-all hover:border-primary/20">
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center mb-2"
+                style={{ background: "var(--gradient-accent)" }}
+              >
+                <Layers className="h-4 w-4 text-white" />
+              </div>
               <p className="text-xs font-medium">Create Block</p>
               <p className="text-xs text-muted-foreground mt-0.5">Target website</p>
             </div>
-            <div className="p-3 rounded-lg bg-card border border-border">
-              <FlaskConical className="h-4 w-4 text-emerald-500 mb-2" />
+            <div className="p-3 rounded-lg bg-card border border-border card-shadow transition-all hover:border-primary/20">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-2 bg-emerald-500/10">
+                <FlaskConical className="h-4 w-4 text-emerald-500" />
+              </div>
               <p className="text-xs font-medium">Add Tests</p>
               <p className="text-xs text-muted-foreground mt-0.5">Plain text or docs</p>
             </div>
-            <div className="p-3 rounded-lg bg-card border border-border">
-              <Sparkles className="h-4 w-4 text-amber-500 mb-2" />
+            <div className="p-3 rounded-lg bg-card border border-border card-shadow transition-all hover:border-primary/20">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-2 bg-amber-500/10">
+                <Sparkles className="h-4 w-4 text-amber-500" />
+              </div>
               <p className="text-xs font-medium">Run with AI</p>
               <p className="text-xs text-muted-foreground mt-0.5">Auto-generated</p>
             </div>
@@ -96,7 +108,8 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
 
           <button
             onClick={onAddBlock}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-medium text-white hover:opacity-90 transition-all shadow-lg hover:shadow-xl"
+            style={{ background: "var(--gradient-accent)" }}
           >
             <Plus className="h-4 w-4" />
             Create Your First Block
@@ -116,7 +129,7 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-5xl mx-auto p-6 space-y-5">
+      <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -135,7 +148,8 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
           </div>
           <button
             onClick={onAddBlock}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity shrink-0"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white hover:opacity-90 transition-all shadow-md hover:shadow-lg shrink-0"
+            style={{ background: "var(--gradient-accent)" }}
           >
             <Plus className="h-3.5 w-3.5" /> New Block
           </button>
@@ -149,16 +163,16 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
             return (
               <div
                 key={block.id}
-                className="group bg-card border border-border rounded-xl p-4 cursor-pointer hover:border-primary/30 transition-colors"
+                className="group bg-card border border-border rounded-lg p-4 cursor-pointer card-shadow card-glow transition-all"
                 onClick={() => onSelect(block.id, "block")}
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
                       style={{ background: "var(--gradient-accent)" }}
                     >
-                      <Globe className="h-4 w-4 text-white" />
+                      <Globe className="h-4.5 w-4.5 text-white" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-medium text-sm truncate">{block.name}</h3>
@@ -181,7 +195,7 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
                     <span className="text-muted-foreground">{counts.total} total</span>
                   </div>
                   <button
-                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-secondary hover:bg-accent transition-colors"
+                    className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-accent transition-all font-medium"
                     onClick={(e) => { e.stopPropagation(); onRun("block", block.id); }}
                   >
                     <Play className="h-3 w-3" /> Run

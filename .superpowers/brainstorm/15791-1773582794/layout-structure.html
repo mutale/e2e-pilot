@@ -1,0 +1,138 @@
+<h2>How should the sidebar navigation work?</h2>
+<p class="subtitle">The current app has no sidebar — you click into blocks, then scopes, then sections. This is the biggest UX change.</p>
+
+<div class="cards">
+  <!-- Option A: Full tree sidebar -->
+  <div class="card" data-choice="full-tree" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #09090b; padding: 16px; font-family: -apple-system, sans-serif; color: #fafafa;">
+      <div style="display: flex; min-height: 240px;">
+        <!-- Sidebar -->
+        <div style="width: 190px; border-right: 1px solid #1a1a2e; padding-right: 12px; font-size: 11px;">
+          <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 8px; font-weight: 600;">Blocks</div>
+
+          <div style="margin-bottom: 6px;">
+            <div style="display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: #18182f; border-radius: 4px; margin-bottom: 2px;">
+              <span style="color: #52525b; font-size: 9px;">▼</span>
+              <span style="color: #c4b5fd; font-weight: 500;">My App</span>
+            </div>
+            <div style="margin-left: 14px;">
+              <div style="margin-bottom: 2px;">
+                <div style="display: flex; align-items: center; gap: 4px; padding: 3px 6px;">
+                  <span style="color: #52525b; font-size: 9px;">▼</span>
+                  <span style="color: #a1a1aa;">Auth Flow</span>
+                </div>
+                <div style="margin-left: 14px; color: #71717a;">
+                  <div style="display: flex; align-items: center; gap: 4px; padding: 3px 6px; background: #1a1a2e; border-radius: 3px; margin-bottom: 1px;">
+                    <span style="color: #52525b; font-size: 9px;">▼</span>
+                    <span>Login Tests</span>
+                  </div>
+                  <div style="margin-left: 14px; font-size: 10px;">
+                    <div style="display: flex; align-items: center; gap: 4px; padding: 2px 4px;">
+                      <span style="color: #22c55e;">●</span>
+                      <span style="color: #a1a1aa;">Valid login</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 4px; padding: 2px 4px;">
+                      <span style="color: #ef4444;">●</span>
+                      <span style="color: #a1a1aa;">Reset pwd</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Content hint -->
+        <div style="flex: 1; padding-left: 12px; display: flex; align-items: center; justify-content: center;">
+          <div style="text-align: center; color: #52525b; font-size: 11px;">
+            <div style="font-size: 13px; color: #a1a1aa; margin-bottom: 4px;">Detail panel</div>
+            Click any node to see its details
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Full Expandable Tree</h3>
+      <p>Shows the entire hierarchy: Block > Scope > Section > Test. Expand/collapse at every level. Maximum visibility, but can get deep.</p>
+    </div>
+  </div>
+
+  <!-- Option B: Two-level sidebar -->
+  <div class="card" data-choice="two-level" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #09090b; padding: 16px; font-family: -apple-system, sans-serif; color: #fafafa;">
+      <div style="display: flex; min-height: 240px;">
+        <!-- Sidebar -->
+        <div style="width: 190px; border-right: 1px solid #1a1a2e; padding-right: 12px; font-size: 11px;">
+          <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 8px; font-weight: 600;">My App</div>
+
+          <div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #18182f; border-radius: 6px; border-left: 2px solid #7c3aed; margin-bottom: 4px;">
+            <span style="font-weight: 500;">Auth Flow</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 10px;">3</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;">
+            <span style="color: #a1a1aa;">Cart & Checkout</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 10px;">5</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px;">
+            <span style="color: #a1a1aa;">Search</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 10px;">2</span>
+          </div>
+
+          <div style="border-top: 1px solid #1a1a2e; margin-top: 12px; padding-top: 12px;">
+            <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 8px; font-weight: 600;">Other Blocks</div>
+            <div style="padding: 6px 8px; border-radius: 6px;">
+              <span style="color: #71717a;">Admin Panel</span>
+            </div>
+          </div>
+        </div>
+        <!-- Content hint -->
+        <div style="flex: 1; padding-left: 12px; display: flex; align-items: center; justify-content: center;">
+          <div style="text-align: center; color: #52525b; font-size: 11px;">
+            <div style="font-size: 13px; color: #a1a1aa; margin-bottom: 4px;">Tests listed here</div>
+            Sections & tests shown in main area
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Two-Level Sidebar</h3>
+      <p>Sidebar shows blocks and scopes. Click a scope to see its sections and tests in the main area. Less nesting, cleaner sidebar. Sections & tests live in the content panel.</p>
+    </div>
+  </div>
+
+  <!-- Option C: Collapsible panel -->
+  <div class="card" data-choice="collapsible" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #09090b; padding: 16px; font-family: -apple-system, sans-serif; color: #fafafa;">
+      <div style="display: flex; min-height: 240px;">
+        <!-- Narrow icon strip -->
+        <div style="width: 44px; border-right: 1px solid #1a1a2e; display: flex; flex-direction: column; align-items: center; padding-top: 8px; gap: 6px;">
+          <div style="width: 30px; height: 30px; border-radius: 6px; background: #18182f; display: flex; align-items: center; justify-content: center; border: 1px solid #7c3aed;">
+            <span style="font-size: 11px;">M</span>
+          </div>
+          <div style="width: 30px; height: 30px; border-radius: 6px; background: #111118; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 11px; color: #71717a;">A</span>
+          </div>
+        </div>
+        <!-- Expanded panel -->
+        <div style="width: 160px; border-right: 1px solid #1a1a2e; padding: 10px; font-size: 11px;">
+          <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 8px; font-weight: 600;">My App</div>
+          <div style="padding: 5px 8px; background: #18182f; border-radius: 5px; margin-bottom: 3px; border-left: 2px solid #7c3aed;">
+            <span>Auth Flow</span>
+          </div>
+          <div style="padding: 5px 8px; border-radius: 5px; margin-bottom: 3px; color: #a1a1aa;">Cart</div>
+          <div style="padding: 5px 8px; border-radius: 5px; color: #a1a1aa;">Search</div>
+        </div>
+        <!-- Content hint -->
+        <div style="flex: 1; padding-left: 12px; display: flex; align-items: center; justify-content: center;">
+          <div style="text-align: center; color: #52525b; font-size: 11px;">
+            <div style="font-size: 13px; color: #a1a1aa; margin-bottom: 4px;">Detail panel</div>
+            Collapses to icons on small screens
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Icon Rail + Panel</h3>
+      <p>Narrow icon strip for blocks, expandable panel for scopes. Collapsible for more content space. Think: VS Code or Discord's server/channel pattern.</p>
+    </div>
+  </div>
+</div>

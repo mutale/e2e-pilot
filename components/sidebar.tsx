@@ -70,16 +70,16 @@ export function Sidebar({
   const scopes = activeBlock?.children ?? [];
 
   return (
-    <aside className="w-60 shrink-0 border-r border-border flex flex-col h-full overflow-hidden" style={{ backgroundColor: "var(--sidebar-bg)" }}>
+    <aside className="w-60 md:w-60 w-full shrink-0 border-r border-border flex flex-col h-full overflow-hidden" style={{ backgroundColor: "var(--sidebar-bg)" }}>
       {/* Block dropdown */}
       <div className="p-3 border-b border-border" ref={dropdownRef}>
         <button
-          className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent transition-colors text-left"
+          className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent transition-all text-left"
           onClick={() => setDropdownOpen((o) => !o)}
         >
           {/* Gradient letter icon */}
           <div
-            className="w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-white text-xs font-bold"
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white text-sm font-bold shadow-sm"
             style={{ background: "var(--gradient-accent)" }}
           >
             {activeBlock ? activeBlock.name.charAt(0).toUpperCase() : "?"}
@@ -96,7 +96,7 @@ export function Sidebar({
 
         {/* Dropdown menu */}
         {dropdownOpen && (
-          <div className="mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden z-20">
+          <div className="mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden z-20 relative">
             {tree.map((block) => (
               <button
                 key={block.id}
@@ -109,7 +109,7 @@ export function Sidebar({
                 }}
               >
                 <div
-                  className="w-5 h-5 rounded flex items-center justify-center shrink-0 text-white text-xs font-bold"
+                  className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-white text-xs font-bold"
                   style={{ background: "var(--gradient-accent)" }}
                 >
                   {block.name.charAt(0).toUpperCase()}
@@ -148,8 +148,12 @@ export function Sidebar({
       {/* Scope list */}
       <div className="flex-1 overflow-y-auto py-2">
         {scopes.length === 0 ? (
-          <div className="px-4 py-6 text-center">
+          <div className="px-4 py-8 text-center space-y-2">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mx-auto">
+              <Plus className="h-5 w-5 text-primary/50" />
+            </div>
             <p className="text-xs text-muted-foreground">No scopes yet.</p>
+            <p className="text-[11px] text-muted-foreground/60">Add a scope to organize your tests.</p>
           </div>
         ) : (
           <ul>
@@ -159,7 +163,7 @@ export function Sidebar({
               return (
                 <li key={scope.id}>
                   <button
-                    className={`w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors text-left relative ${
+                    className={`w-full flex items-center gap-2 px-3 py-2.5 text-sm transition-all text-left relative ${
                       isActive
                         ? "bg-accent/50 text-foreground font-medium border-l-2 border-primary pl-[10px]"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent/30 border-l-2 border-transparent pl-[10px]"
@@ -168,7 +172,7 @@ export function Sidebar({
                   >
                     <span className="flex-1 truncate">{scope.name}</span>
                     {/* Tiny status counts */}
-                    <span className="flex items-center gap-1 shrink-0 text-[10px] leading-none">
+                    <span className="flex items-center gap-1.5 shrink-0 text-[10px] leading-none">
                       {counts.passed > 0 && (
                         <span className="flex items-center gap-0.5 text-emerald-500">
                           <Check className="h-2.5 w-2.5" />
@@ -183,7 +187,7 @@ export function Sidebar({
                       )}
                       {counts.pending > 0 && (
                         <span className="flex items-center gap-0.5 text-muted-foreground">
-                          <Circle className="h-2.5 w-2.5" />
+                          <Circle className="h-2 w-2" />
                           {counts.pending}
                         </span>
                       )}
@@ -200,7 +204,8 @@ export function Sidebar({
       {activeBlock && (
         <div className="p-3 border-t border-border">
           <button
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground bg-secondary hover:bg-accent transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-medium text-primary-foreground transition-all hover:opacity-90 shadow-sm"
+            style={{ background: "var(--gradient-accent)" }}
             onClick={() => onAddScope(activeBlock.id)}
           >
             <Plus className="h-3.5 w-3.5" />

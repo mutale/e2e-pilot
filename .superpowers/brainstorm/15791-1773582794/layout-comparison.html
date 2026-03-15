@@ -1,0 +1,174 @@
+<h2>B vs C: Side by side with realistic content</h2>
+<p class="subtitle">Same scenario — 3 blocks, actively working on "My App > Auth Flow". Which feels more natural?</p>
+
+<div class="split">
+  <!-- B: Two-level sidebar -->
+  <div class="mockup" style="cursor: pointer;" data-choice="two-level" onclick="toggleSelect(this)">
+    <div class="mockup-header">B. Two-Level Sidebar</div>
+    <div class="mockup-body" style="padding: 0;">
+      <div style="background: #09090b; color: #fafafa; font-family: -apple-system, sans-serif; min-height: 380px; display: flex;">
+        <!-- Sidebar -->
+        <div style="width: 200px; border-right: 1px solid #1a1a2e; padding: 12px; font-size: 11px; display: flex; flex-direction: column;">
+          <!-- Block selector -->
+          <div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #18182f; border-radius: 6px; margin-bottom: 12px; cursor: pointer;">
+            <div style="width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(135deg, #7c3aed, #0ea5e9); display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-size: 8px; font-weight: 800;">M</span>
+            </div>
+            <span style="font-weight: 500; font-size: 12px;">My App</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 9px;">▼</span>
+          </div>
+
+          <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 6px; font-weight: 600;">Scopes</div>
+
+          <div style="display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: #18182f; border-radius: 6px; border-left: 2px solid #7c3aed; margin-bottom: 3px;">
+            <span style="font-weight: 500;">Auth Flow</span>
+            <div style="margin-left: auto; display: flex; gap: 3px;">
+              <span style="color: #22c55e; font-size: 9px;">2</span>
+              <span style="color: #ef4444; font-size: 9px;">1</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px; margin-bottom: 3px;">
+            <span style="color: #a1a1aa;">Cart & Checkout</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 10px;">5</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px; margin-bottom: 3px;">
+            <span style="color: #a1a1aa;">Search</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 10px;">2</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px;">
+            <span style="color: #a1a1aa;">Admin Panel</span>
+            <span style="color: #52525b; margin-left: auto; font-size: 10px;">0</span>
+          </div>
+
+          <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid #1a1a2e;">
+            <div style="padding: 6px 8px; border-radius: 6px; color: #52525b; display: flex; align-items: center; gap: 6px; font-size: 11px;">
+              <span>⚙</span> Settings
+            </div>
+          </div>
+        </div>
+
+        <!-- Main content -->
+        <div style="flex: 1; padding: 16px; font-size: 12px;">
+          <div style="font-size: 14px; font-weight: 600; margin-bottom: 2px;">Auth Flow</div>
+          <div style="font-size: 11px; color: #52525b; margin-bottom: 16px;">3 tests &middot; 2 passed &middot; 1 failed</div>
+
+          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 6px; font-weight: 600;">Login Tests</div>
+          <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; padding: 8px 10px; background: #0d1a0d; border: 1px solid #14532d; border-radius: 6px; gap: 8px;">
+              <span style="color: #22c55e; font-size: 9px;">✓</span>
+              <span style="flex: 1;">Valid login</span>
+              <span style="color: #22c55e; font-size: 10px;">1.2s</span>
+            </div>
+            <div style="display: flex; align-items: center; padding: 8px 10px; background: #1a0d0d; border: 1px solid #7f1d1d; border-radius: 6px; gap: 8px;">
+              <span style="color: #ef4444; font-size: 9px;">✗</span>
+              <span style="flex: 1;">Password reset</span>
+              <span style="color: #ef4444; font-size: 10px;">timeout</span>
+            </div>
+          </div>
+
+          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 6px; font-weight: 600;">Session</div>
+          <div style="display: flex; align-items: center; padding: 8px 10px; background: #111118; border: 1px solid #27272a; border-radius: 6px; gap: 8px;">
+            <span style="color: #52525b; font-size: 9px;">○</span>
+            <span style="color: #71717a; flex: 1;">Persistence check</span>
+            <span style="color: #52525b; font-size: 10px;">pending</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C: Icon rail + panel -->
+  <div class="mockup" style="cursor: pointer;" data-choice="icon-rail" onclick="toggleSelect(this)">
+    <div class="mockup-header">C. Icon Rail + Panel</div>
+    <div class="mockup-body" style="padding: 0;">
+      <div style="background: #09090b; color: #fafafa; font-family: -apple-system, sans-serif; min-height: 380px; display: flex;">
+        <!-- Icon rail -->
+        <div style="width: 48px; border-right: 1px solid #1a1a2e; display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 6px; background: #050508;">
+          <div style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #7c3aed, #0ea5e9); display: flex; align-items: center; justify-content: center; border: 2px solid #7c3aed;">
+            <span style="font-size: 11px; font-weight: 800; color: white;">M</span>
+          </div>
+          <div style="width: 32px; height: 32px; border-radius: 8px; background: #111118; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 11px; color: #52525b;">S</span>
+          </div>
+          <div style="width: 32px; height: 32px; border-radius: 8px; background: #111118; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 11px; color: #52525b;">A</span>
+          </div>
+          <div style="margin-top: auto;">
+            <div style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+              <span style="font-size: 13px; color: #52525b;">⚙</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scope panel -->
+        <div style="width: 160px; border-right: 1px solid #1a1a2e; padding: 10px; font-size: 11px; background: #0a0a12;">
+          <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 8px; font-weight: 600;">My App</div>
+
+          <div style="padding: 6px 8px; background: #18182f; border-radius: 5px; border-left: 2px solid #7c3aed; margin-bottom: 3px;">
+            <div style="font-weight: 500;">Auth Flow</div>
+            <div style="display: flex; gap: 4px; margin-top: 2px;">
+              <span style="color: #22c55e; font-size: 9px;">2✓</span>
+              <span style="color: #ef4444; font-size: 9px;">1✗</span>
+            </div>
+          </div>
+          <div style="padding: 6px 8px; border-radius: 5px; margin-bottom: 3px; color: #a1a1aa;">Cart</div>
+          <div style="padding: 6px 8px; border-radius: 5px; margin-bottom: 3px; color: #a1a1aa;">Search</div>
+          <div style="padding: 6px 8px; border-radius: 5px; color: #a1a1aa;">Admin</div>
+        </div>
+
+        <!-- Main content -->
+        <div style="flex: 1; padding: 16px; font-size: 12px;">
+          <div style="font-size: 14px; font-weight: 600; margin-bottom: 2px;">Auth Flow</div>
+          <div style="font-size: 11px; color: #52525b; margin-bottom: 16px;">3 tests &middot; 2 passed &middot; 1 failed</div>
+
+          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 6px; font-weight: 600;">Login Tests</div>
+          <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; padding: 8px 10px; background: #0d1a0d; border: 1px solid #14532d; border-radius: 6px; gap: 8px;">
+              <span style="color: #22c55e; font-size: 9px;">✓</span>
+              <span style="flex: 1;">Valid login</span>
+              <span style="color: #22c55e; font-size: 10px;">1.2s</span>
+            </div>
+            <div style="display: flex; align-items: center; padding: 8px 10px; background: #1a0d0d; border: 1px solid #7f1d1d; border-radius: 6px; gap: 8px;">
+              <span style="color: #ef4444; font-size: 9px;">✗</span>
+              <span style="flex: 1;">Password reset</span>
+              <span style="color: #ef4444; font-size: 10px;">timeout</span>
+            </div>
+          </div>
+
+          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #52525b; margin-bottom: 6px; font-weight: 600;">Session</div>
+          <div style="display: flex; align-items: center; padding: 8px 10px; background: #111118; border: 1px solid #27272a; border-radius: 6px; gap: 8px;">
+            <span style="color: #52525b; font-size: 9px;">○</span>
+            <span style="color: #71717a; flex: 1;">Persistence check</span>
+            <span style="color: #52525b; font-size: 10px;">pending</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top: 20px;">
+  <h3>The real difference</h3>
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>B: Two-Level</h4>
+      <ul>
+        <li>Simpler — one panel, block switcher is a dropdown</li>
+        <li>More horizontal space for content</li>
+        <li>Easier to build and maintain</li>
+        <li>Works well if you mostly work in one block at a time</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>C: Icon Rail</h4>
+      <ul>
+        <li>Switching blocks is one click (always visible)</li>
+        <li>Feels more "app-like" and premium</li>
+        <li>Can collapse the scope panel for more space</li>
+        <li>Better if you frequently jump between blocks</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top: 16px;">Click the mockup you prefer, or tell me in the terminal</p>
