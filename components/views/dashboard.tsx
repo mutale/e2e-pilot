@@ -1,12 +1,14 @@
 "use client";
 
-import { Globe, Check, X, Circle, Play } from "lucide-react";
+import React from "react";
+import { Globe, Check, X, Circle, Play, Plus, Rocket, FlaskConical, Sparkles, Layers } from "lucide-react";
 import type { TreeNode } from "@/lib/hooks/use-tree-data";
 
 type Props = {
   tree: TreeNode[];
   onSelect: (id: string, type: string) => void;
   onRun: (targetType: string, targetId: string) => void;
+  onAddBlock: () => void;
 };
 
 function countTests(node: TreeNode): { total: number; passed: number; failed: number } {
@@ -27,62 +29,168 @@ function countTests(node: TreeNode): { total: number; passed: number; failed: nu
   return counts;
 }
 
-const StatusBadge = ({ status }: { status?: string }) => {
-  const styles: Record<string, string> = {
-    passed: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-    failed: "bg-red-500/15 text-red-400 border border-red-500/30",
-    running: "bg-blue-500/15 text-blue-400 border border-blue-500/30",
+function StatusDot({ status }: { status?: string }) {
+  const styles: Record<string, React.CSSProperties> = {
+    passed: { backgroundColor: "var(--status-passed-text)" },
+    failed: { backgroundColor: "var(--status-failed-text)" },
+    running: { backgroundColor: "var(--status-running)" },
+    error: { backgroundColor: "#f97316" },
   };
-  const labels: Record<string, string> = { passed: "Passing", failed: "Failing", running: "Running" };
+  const extra = status === "running" ? " animate-pulse" : "";
   return (
-    <span className={`text-xs px-2 py-0.5 rounded-full ${styles[status || ""] || "bg-zinc-500/15 text-zinc-400 border border-zinc-500/30"}`}>
-      {labels[status || ""] || "Idle"}
-    </span>
+    <div
+      className={`w-2 h-2 rounded-full${extra}`}
+      style={styles[status || ""] || { backgroundColor: "var(--status-pending-text)" }}
+    />
   );
-};
+}
 
-export function Dashboard({ tree, onSelect, onRun }: Props) {
+function ProgressBar({ passed, failed, total }: { passed: number; failed: number; total: number }) {
+  if (total === 0) return <div className="w-full h-1 bg-muted rounded-full" />;
+  const passedPct = (passed / total) * 100;
+  const failedPct = (failed / total) * 100;
+  return (
+    <div className="w-full h-1 bg-muted rounded-full overflow-hidden flex">
+      {passedPct > 0 && (
+        <div className="h-full" style={{ width: `${passedPct}%`, backgroundColor: "var(--status-passed-text)" }} />
+      )}
+      {failedPct > 0 && (
+        <div className="h-full" style={{ width: `${failedPct}%`, backgroundColor: "var(--status-failed-text)" }} />
+      )}
+    </div>
+  );
+}
+
+export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
   if (tree.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <Globe className="h-12 w-12 text-zinc-600 mx-auto" />
-          <h2 className="text-lg font-medium text-zinc-300">Welcome to E2E Pilot</h2>
-          <p className="text-sm text-zinc-500 max-w-md">Create a test block to get started. A block represents a target website with its authentication and test hierarchy.</p>
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="max-w-md w-full text-center space-y-6">
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+            <Rocket className="h-8 w-8 text-primary" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold mb-2">Welcome to E2E Pilot</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              AI-powered end-to-end testing. Describe tests in plain text, AI generates Playwright code.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 text-left">
+            <div className="p-3 rounded-lg bg-card border border-border">
+              <Layers className="h-4 w-4 text-primary mb-2" />
+              <p className="text-xs font-medium">Create Block</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Target website</p>
+            </div>
+            <div className="p-3 rounded-lg bg-card border border-border">
+              <FlaskConical className="h-4 w-4 text-emerald-500 mb-2" />
+              <p className="text-xs font-medium">Add Tests</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Plain text or docs</p>
+            </div>
+            <div className="p-3 rounded-lg bg-card border border-border">
+              <Sparkles className="h-4 w-4 text-amber-500 mb-2" />
+              <p className="text-xs font-medium">Run with AI</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Auto-generated</p>
+            </div>
+          </div>
+
+          <button
+            onClick={onAddBlock}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Create Your First Block
+          </button>
         </div>
       </div>
     );
   }
 
+  const allCounts = tree.reduce(
+    (acc, block) => {
+      const c = countTests(block);
+      return { total: acc.total + c.total, passed: acc.passed + c.passed, failed: acc.failed + c.failed };
+    },
+    { total: 0, passed: 0, failed: 0 }
+  );
+
   return (
-    <div className="flex-1 p-6 overflow-auto">
-      <h2 className="text-lg font-semibold mb-4">Dashboard</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {tree.map((block) => {
-          const counts = countTests(block);
-          return (
-            <div key={block.id} className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 cursor-pointer hover:border-zinc-700 transition-colors" onClick={() => onSelect(block.id, "block")}>
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-blue-400" />
-                  <h3 className="font-medium text-sm">{block.name}</h3>
-                </div>
-                <StatusBadge status={block.status} />
-              </div>
-              <div className="flex gap-4 text-xs text-zinc-500 mb-3">
-                <span className="flex items-center gap-1"><Check className="h-3 w-3 text-emerald-400" />{counts.passed}</span>
-                <span className="flex items-center gap-1"><X className="h-3 w-3 text-red-400" />{counts.failed}</span>
-                <span className="flex items-center gap-1"><Circle className="h-3 w-3 text-zinc-500" />{counts.total - counts.passed - counts.failed}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-zinc-500">{counts.total} tests ({block.children?.length || 0} scopes)</span>
-                <button className="flex items-center gap-1 text-xs px-2 py-1 rounded hover:bg-zinc-800" onClick={(e) => { e.stopPropagation(); onRun("block", block.id); }}>
-                  <Play className="h-3 w-3" /> Run All
-                </button>
-              </div>
+    <div className="flex-1 overflow-y-auto">
+      <div className="max-w-5xl mx-auto p-6 space-y-5">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Test Blocks</h2>
+            <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1" style={{ color: "var(--status-passed-text)" }}>
+                <Check className="h-3 w-3" />{allCounts.passed} passed
+              </span>
+              <span className="flex items-center gap-1" style={{ color: "var(--status-failed-text)" }}>
+                <X className="h-3 w-3" />{allCounts.failed} failed
+              </span>
+              <span className="flex items-center gap-1">
+                <Circle className="h-3 w-3" />{allCounts.total - allCounts.passed - allCounts.failed} pending
+              </span>
             </div>
-          );
-        })}
+          </div>
+          <button
+            onClick={onAddBlock}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" /> New Block
+          </button>
+        </div>
+
+        {/* Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {tree.map((block) => {
+            const counts = countTests(block);
+            const scopeCount = block.children?.length || 0;
+            return (
+              <div
+                key={block.id}
+                className="group bg-card border border-border rounded-xl p-4 cursor-pointer hover:border-primary/30 transition-colors"
+                onClick={() => onSelect(block.id, "block")}
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                      style={{ background: "var(--gradient-accent)" }}
+                    >
+                      <Globe className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-sm truncate">{block.name}</h3>
+                      <span className="text-xs text-muted-foreground">{scopeCount} scope{scopeCount !== 1 ? "s" : ""}</span>
+                    </div>
+                  </div>
+                  <StatusDot status={block.status} />
+                </div>
+
+                <ProgressBar passed={counts.passed} failed={counts.failed} total={counts.total} />
+
+                <div className="flex items-center justify-between mt-3">
+                  <div className="flex gap-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1" style={{ color: "var(--status-passed-text)" }}>
+                      <Check className="h-3 w-3" />{counts.passed}
+                    </span>
+                    <span className="flex items-center gap-1" style={{ color: "var(--status-failed-text)" }}>
+                      <X className="h-3 w-3" />{counts.failed}
+                    </span>
+                    <span className="text-muted-foreground">{counts.total} total</span>
+                  </div>
+                  <button
+                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-secondary hover:bg-accent transition-colors"
+                    onClick={(e) => { e.stopPropagation(); onRun("block", block.id); }}
+                  >
+                    <Play className="h-3 w-3" /> Run
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
