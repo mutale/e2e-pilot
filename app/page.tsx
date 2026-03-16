@@ -204,19 +204,6 @@ export default function Home() {
     );
   };
 
-  const sidebarContent = tree.length > 0 && (
-    <Sidebar
-      tree={tree}
-      selectedBlockId={state.selectedBlockId}
-      selectedScopeId={state.selectedScopeId}
-      onSelectBlock={selectBlock}
-      onSelectScope={selectScope}
-      onAddBlock={handleAddBlock}
-      onAddScope={(blockId) => handleAdd(blockId, "scope")}
-      onEditBlock={() => openModal("block-edit")}
-    />
-  );
-
   return (
     <div className="flex flex-col h-screen">
       <TopBar
@@ -229,21 +216,39 @@ export default function Home() {
       />
       <div className="flex flex-1 overflow-hidden">
         {/* Desktop sidebar - always visible on md+ */}
-        <div className="hidden md:block">
-          {sidebarContent}
-        </div>
+        {tree.length > 0 && (
+          <div className="hidden md:flex shrink-0">
+            <Sidebar
+              tree={tree}
+              selectedBlockId={state.selectedBlockId}
+              selectedScopeId={state.selectedScopeId}
+              onSelectBlock={selectBlock}
+              onSelectScope={selectScope}
+              onAddBlock={handleAddBlock}
+              onAddScope={(blockId) => handleAdd(blockId, "scope")}
+              onEditBlock={() => openModal("block-edit")}
+            />
+          </div>
+        )}
 
         {/* Mobile sidebar overlay */}
-        {sidebarOpen && (
+        {sidebarOpen && tree.length > 0 && (
           <div className="fixed inset-0 z-40 md:hidden sidebar-overlay">
-            {/* Backdrop */}
             <div
               className="absolute inset-0 bg-black/50 backdrop-blur-sm"
               onClick={() => setSidebarOpen(false)}
             />
-            {/* Sidebar panel */}
             <div className="absolute inset-y-0 left-0 w-72 z-50 sidebar-slide">
-              {sidebarContent}
+              <Sidebar
+                tree={tree}
+                selectedBlockId={state.selectedBlockId}
+                selectedScopeId={state.selectedScopeId}
+                onSelectBlock={(id) => { selectBlock(id); setSidebarOpen(false); }}
+                onSelectScope={(id) => { selectScope(id); setSidebarOpen(false); }}
+                onAddBlock={() => { handleAddBlock(); setSidebarOpen(false); }}
+                onAddScope={(blockId) => { handleAdd(blockId, "scope"); setSidebarOpen(false); }}
+                onEditBlock={() => { openModal("block-edit"); setSidebarOpen(false); }}
+              />
             </div>
           </div>
         )}
