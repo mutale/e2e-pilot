@@ -233,6 +233,7 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
         )}
 
         {/* Sections */}
+        <p className="text-xs text-muted-foreground">Sections group related test cases together. Each test describes a user scenario in plain language.</p>
         {sections.length === 0 ? (
           <div className="bg-card border border-dashed border-border rounded-lg p-10 text-center space-y-3 card-shadow">
             <div

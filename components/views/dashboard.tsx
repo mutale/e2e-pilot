@@ -93,6 +93,9 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock, onEditBlock, onDe
             <p className="text-sm text-muted-foreground leading-relaxed">
               AI-powered end-to-end testing. Describe tests in plain text, AI generates Playwright code.
             </p>
+            <p className="text-xs text-muted-foreground/70 leading-relaxed">
+              Organize tests as: Block (your app) &rarr; Scope (a feature area) &rarr; Section (a group of tests) &rarr; Test Case.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
@@ -150,6 +153,7 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock, onEditBlock, onDe
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Test Blocks</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Each block represents a website or app you want to test.</p>
             <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1" style={{ color: "var(--status-passed-text)" }}>
                 <Check className="h-3 w-3" />{allCounts.passed} passed

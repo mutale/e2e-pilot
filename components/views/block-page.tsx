@@ -110,9 +110,12 @@ export function BlockPage({
         {/* Scopes section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-              Scopes
-            </h3>
+            <div>
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+                Scopes
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Different areas or features of your application to test independently.</p>
+            </div>
             <button
               onClick={onAddScope}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { TopBar, type Breadcrumb } from "@/components/top-bar";
 import { Sidebar } from "@/components/sidebar";
 import { Dashboard } from "@/components/views/dashboard";
@@ -9,6 +10,7 @@ import { TestDetail } from "@/components/views/test-detail";
 import { SettingsView } from "@/components/views/settings";
 import { ScopeContent } from "@/components/scope-content";
 import { BlockPage } from "@/components/views/block-page";
+import { CreateDialog } from "@/components/create-dialog";
 import { useTreeData } from "@/lib/hooks/use-tree-data";
 
 type AppState = {
@@ -18,8 +20,11 @@ type AppState = {
   modal: "settings" | "block-edit" | null;
 };
 
-export default function Home() {
+function HomeContent() {
   const { tree, loading, refresh } = useTreeData();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
   const [state, setState] = useState<AppState>({
     selectedBlockId: null,
     selectedScopeId: null,
@@ -27,6 +32,36 @@ export default function Home() {
     modal: null,
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [createDialog, setCreateDialog] = useState<{
+    type: "block" | "scope" | "section" | "test";
+    parentId?: string;
+  } | null>(null);
+
+  // Initialize state from URL on mount
+  useEffect(() => {
+    const blockId = searchParams.get("block");
+    const scopeId = searchParams.get("scope");
+    const testId = searchParams.get("test");
+    if (blockId || scopeId || testId) {
+      setState((s) => ({
+        ...s,
+        selectedBlockId: blockId || s.selectedBlockId,
+        selectedScopeId: scopeId || s.selectedScopeId,
+        selectedTestId: testId || s.selectedTestId,
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync state to URL
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (state.selectedBlockId) params.set("block", state.selectedBlockId);
+    if (state.selectedScopeId) params.set("scope", state.selectedScopeId);
+    if (state.selectedTestId) params.set("test", state.selectedTestId);
+    const url = params.toString() ? `/?${params.toString()}` : "/";
+    router.replace(url, { scroll: false });
+  }, [state.selectedBlockId, state.selectedScopeId, state.selectedTestId, router]);
 
   // SSE listener for real-time updates
   useEffect(() => {
@@ -74,42 +109,41 @@ export default function Home() {
     else if (type === "test") selectTest(id);
   }, [selectBlock, selectScope, selectTest]);
 
-  const handleAddBlock = useCallback(async () => {
-    const res = await fetch("/api/blocks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "New Block", startUrl: "" }),
-    });
-    const created = await res.json();
-    await refresh();
-    selectBlock(created.id);
-  }, [refresh, selectBlock]);
+  // Creation dialog confirm handler
+  const handleCreateConfirm = useCallback(async (name: string) => {
+    if (!createDialog) return;
+    const { type, parentId } = createDialog;
 
-  const handleAdd = useCallback(async (parentId: string, childType: string) => {
-    const endpoints: Record<string, { url: string; body: Record<string, string> }> = {
-      scope: { url: "/api/scopes", body: { blockId: parentId } },
-      section: { url: "/api/sections", body: { scopeId: parentId } },
-      test: { url: "/api/test-cases", body: { sectionId: parentId } },
-    };
-    const config = endpoints[childType];
-    if (!config) return;
-
-    const res = await fetch(config.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(config.body),
-    });
-    const created = await res.json();
-    await refresh();
-
-    if (childType === "scope") {
-      // When adding a scope, select the block (to show the block detail with the new scope)
-      selectScope(created.id);
-    } else if (childType === "test") {
-      // When adding a test, keep current scope selected
-      selectTest(created.id);
+    let url: string;
+    let body: Record<string, string>;
+    if (type === "block") {
+      url = "/api/blocks";
+      body = { name, startUrl: "" };
+    } else if (type === "scope") {
+      url = "/api/scopes";
+      body = { blockId: parentId!, name };
+    } else if (type === "section") {
+      url = "/api/sections";
+      body = { scopeId: parentId!, name };
+    } else {
+      url = "/api/test-cases";
+      body = { sectionId: parentId!, name };
     }
-  }, [refresh, selectScope, selectTest]);
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const created = await res.json();
+    await refresh();
+    setCreateDialog(null);
+
+    // Navigate to the new item
+    if (type === "block") selectBlock(created.id);
+    else if (type === "scope") selectScope(created.id);
+    else if (type === "test") selectTest(created.id);
+  }, [createDialog, refresh, selectBlock, selectScope, selectTest]);
 
   const handleDeleteTest = useCallback(async (testId: string) => {
     if (!confirm("Delete this test? This cannot be undone.")) return;
@@ -202,7 +236,7 @@ export default function Home() {
           onSelectTest={selectTest}
           onRun={handleRun}
           onRefresh={refresh}
-          onAdd={handleAdd}
+          onAdd={(parentId, childType) => setCreateDialog({ type: childType as "section" | "test", parentId })}
         />
       );
     }
@@ -215,7 +249,7 @@ export default function Home() {
           onSelectScope={selectScope}
           onEditBlock={() => openModal("block-edit")}
           onDeleteBlock={() => handleDeleteBlock(state.selectedBlockId!)}
-          onAddScope={() => handleAdd(state.selectedBlockId!, "scope")}
+          onAddScope={() => setCreateDialog({ type: "scope", parentId: state.selectedBlockId! })}
           onRun={handleRun}
           onRefresh={refresh}
         />
@@ -227,11 +261,25 @@ export default function Home() {
         tree={tree}
         onSelect={handleNavigate}
         onRun={handleRun}
-        onAddBlock={handleAddBlock}
+        onAddBlock={() => setCreateDialog({ type: "block" })}
         onEditBlock={handleEditBlock}
         onDeleteBlock={handleDeleteBlock}
       />
     );
+  };
+
+  const dialogDescriptions: Record<string, string> = {
+    block: "A block represents a website or application you want to test. You'll add scopes, sections, and test cases inside it.",
+    scope: "A scope is a specific area or feature of your app (e.g., 'Login Flow', 'Checkout', 'Admin Panel').",
+    section: "A section groups related test cases together (e.g., 'Form Validation', 'Error Handling').",
+    test: "A test case describes what to test in plain language. AI will generate the Playwright code for you.",
+  };
+
+  const dialogPlaceholders: Record<string, string> = {
+    block: "My Website",
+    scope: "Login Flow",
+    section: "Form Validation",
+    test: "User can log in with valid credentials",
   };
 
   return (
@@ -254,8 +302,8 @@ export default function Home() {
               selectedScopeId={state.selectedScopeId}
               onSelectBlock={selectBlock}
               onSelectScope={selectScope}
-              onAddBlock={handleAddBlock}
-              onAddScope={(blockId) => handleAdd(blockId, "scope")}
+              onAddBlock={() => setCreateDialog({ type: "block" })}
+              onAddScope={(blockId) => setCreateDialog({ type: "scope", parentId: blockId })}
               onEditBlock={() => openModal("block-edit")}
             />
           </div>
@@ -275,8 +323,8 @@ export default function Home() {
                 selectedScopeId={state.selectedScopeId}
                 onSelectBlock={(id) => { selectBlock(id); setSidebarOpen(false); }}
                 onSelectScope={(id) => { selectScope(id); setSidebarOpen(false); }}
-                onAddBlock={() => { handleAddBlock(); setSidebarOpen(false); }}
-                onAddScope={(blockId) => { handleAdd(blockId, "scope"); setSidebarOpen(false); }}
+                onAddBlock={() => { setCreateDialog({ type: "block" }); setSidebarOpen(false); }}
+                onAddScope={(blockId) => { setCreateDialog({ type: "scope", parentId: blockId }); setSidebarOpen(false); }}
                 onEditBlock={() => { openModal("block-edit"); setSidebarOpen(false); }}
               />
             </div>
@@ -303,6 +351,32 @@ export default function Home() {
           />
         </div>
       )}
+
+      {/* Create Dialog */}
+      {createDialog && (
+        <CreateDialog
+          title={`Create ${createDialog.type.charAt(0).toUpperCase() + createDialog.type.slice(1)}`}
+          description={dialogDescriptions[createDialog.type]}
+          placeholder={dialogPlaceholders[createDialog.type]}
+          onConfirm={handleCreateConfirm}
+          onCancel={() => setCreateDialog(null)}
+        />
+      )}
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <div className="gradient-spinner" />
+          <span className="text-sm">Loading...</span>
+        </div>
+      </div>
+    }>
+      <HomeContent />
+    </Suspense>
   );
 }
