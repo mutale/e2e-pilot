@@ -8,6 +8,7 @@ import { BlockDetail } from "@/components/views/block-detail";
 import { TestDetail } from "@/components/views/test-detail";
 import { SettingsView } from "@/components/views/settings";
 import { ScopeContent } from "@/components/scope-content";
+import { BlockPage } from "@/components/views/block-page";
 import { useTreeData } from "@/lib/hooks/use-tree-data";
 
 type AppState = {
@@ -202,6 +203,21 @@ export default function Home() {
           onRun={handleRun}
           onRefresh={refresh}
           onAdd={handleAdd}
+        />
+      );
+    }
+
+    if (state.selectedBlockId) {
+      return (
+        <BlockPage
+          blockId={state.selectedBlockId}
+          tree={tree}
+          onSelectScope={selectScope}
+          onEditBlock={() => openModal("block-edit")}
+          onDeleteBlock={() => handleDeleteBlock(state.selectedBlockId!)}
+          onAddScope={() => handleAdd(state.selectedBlockId!, "scope")}
+          onRun={handleRun}
+          onRefresh={refresh}
         />
       );
     }
