@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Globe, Check, X, Circle, Play, Plus, Rocket, FlaskConical, Sparkles, Layers } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Globe, Check, X, Circle, Play, Plus, Rocket, FlaskConical, Sparkles, Layers, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import type { TreeNode } from "@/lib/hooks/use-tree-data";
 
 type Props = {
@@ -9,6 +9,8 @@ type Props = {
   onSelect: (id: string, type: string) => void;
   onRun: (targetType: string, targetId: string) => void;
   onAddBlock: () => void;
+  onEditBlock: (blockId: string) => void;
+  onDeleteBlock: (blockId: string) => void;
 };
 
 function countTests(node: TreeNode): { total: number; passed: number; failed: number } {
@@ -61,7 +63,21 @@ function ProgressBar({ passed, failed, total }: { passed: number; failed: number
   );
 }
 
-export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
+export function Dashboard({ tree, onSelect, onRun, onAddBlock, onEditBlock, onDeleteBlock }: Props) {
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    }
+    if (openMenuId) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [openMenuId]);
   if (tree.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center p-6">
@@ -175,11 +191,42 @@ export function Dashboard({ tree, onSelect, onRun, onAddBlock }: Props) {
                       <Globe className="h-4.5 w-4.5 text-white" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-medium text-sm truncate">{block.name}</h3>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <h3 className="font-medium text-sm truncate">{block.name}</h3>
+                        <StatusDot status={block.status} />
+                      </div>
                       <span className="text-xs text-muted-foreground">{scopeCount} scope{scopeCount !== 1 ? "s" : ""}</span>
                     </div>
                   </div>
-                  <StatusDot status={block.status} />
+                  <div className="relative" ref={openMenuId === block.id ? menuRef : undefined}>
+                    <button
+                      className="p-1 rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+                      onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === block.id ? null : block.id); }}
+                      aria-label="Block options"
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
+                    {openMenuId === block.id && (
+                      <div className="absolute right-0 top-7 z-20 w-40 bg-popover border border-border rounded-lg shadow-lg py-1 text-sm">
+                        <button
+                          className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-secondary transition-colors text-left"
+                          onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onEditBlock(block.id); }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit Block
+                        </button>
+                        <button
+                          className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-secondary transition-colors text-left text-destructive"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuId(null);
+                            onDeleteBlock(block.id);
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Delete Block
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <ProgressBar passed={counts.passed} failed={counts.failed} total={counts.total} />

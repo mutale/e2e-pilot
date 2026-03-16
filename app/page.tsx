@@ -117,6 +117,18 @@ export default function Home() {
     setState((s) => ({ ...s, selectedTestId: null }));
   }, [refresh]);
 
+  const handleDeleteBlock = useCallback(async (blockId: string) => {
+    if (!confirm("Delete this block and all its tests? This cannot be undone.")) return;
+    await fetch(`/api/blocks/${blockId}`, { method: "DELETE" });
+    await refresh();
+    goHome();
+  }, [refresh, goHome]);
+
+  const handleEditBlock = useCallback((blockId: string) => {
+    selectBlock(blockId);
+    openModal("block-edit");
+  }, [selectBlock, openModal]);
+
   const handleRun = useCallback(async (targetType: string, targetId: string, headed?: boolean) => {
     await fetch("/api/runs", {
       method: "POST",
@@ -200,6 +212,8 @@ export default function Home() {
         onSelect={handleNavigate}
         onRun={handleRun}
         onAddBlock={handleAddBlock}
+        onEditBlock={handleEditBlock}
+        onDeleteBlock={handleDeleteBlock}
       />
     );
   };
