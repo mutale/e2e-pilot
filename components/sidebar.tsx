@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Plus, Edit2, Check, X, Circle } from "lucide-react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { ChevronDown, Plus, Edit2, Check, X, Circle, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import type { TreeNode } from "@/lib/hooks/use-tree-data";
 
 type Props = {
@@ -13,6 +13,8 @@ type Props = {
   onAddBlock: () => void;
   onAddScope: (blockId: string) => void;
   onEditBlock: () => void;
+  onRenameScope: (scopeId: string, newName: string) => void;
+  onDeleteScope: (scopeId: string) => void;
 };
 
 function countTests(node: TreeNode): { passed: number; failed: number; pending: number } {
@@ -42,9 +44,18 @@ export function Sidebar({
   onAddBlock,
   onAddScope,
   onEditBlock,
+  onRenameScope,
+  onDeleteScope,
 }: Props) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Scope menu / rename state
+  const [scopeMenuId, setScopeMenuId] = useState<string | null>(null);
+  const [editingScopeId, setEditingScopeId] = useState<string | null>(null);
+  const [editingScopeName, setEditingScopeName] = useState("");
+  const scopeMenuRef = useRef<HTMLDivElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-select first block if none selected
   useEffect(() => {
@@ -53,7 +64,7 @@ export function Sidebar({
     }
   }, [tree, selectedBlockId, onSelectBlock]);
 
-  // Close dropdown on outside click
+  // Close block dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -65,6 +76,46 @@ export function Sidebar({
     }
     return () => document.removeEventListener("mousedown", handleClick);
   }, [dropdownOpen]);
+
+  // Close scope menu on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (scopeMenuRef.current && !scopeMenuRef.current.contains(e.target as Node)) {
+        setScopeMenuId(null);
+      }
+    }
+    if (scopeMenuId) {
+      document.addEventListener("mousedown", handleClick);
+    }
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [scopeMenuId]);
+
+  // Focus rename input when editing starts
+  useEffect(() => {
+    if (editingScopeId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [editingScopeId]);
+
+  const startRename = useCallback((scope: TreeNode) => {
+    setScopeMenuId(null);
+    setEditingScopeId(scope.id);
+    setEditingScopeName(scope.name);
+  }, []);
+
+  const commitRename = useCallback(() => {
+    if (editingScopeId && editingScopeName.trim()) {
+      onRenameScope(editingScopeId, editingScopeName.trim());
+    }
+    setEditingScopeId(null);
+    setEditingScopeName("");
+  }, [editingScopeId, editingScopeName, onRenameScope]);
+
+  const cancelRename = useCallback(() => {
+    setEditingScopeId(null);
+    setEditingScopeName("");
+  }, []);
 
   const activeBlock = tree.find((b) => b.id === selectedBlockId) ?? tree[0] ?? null;
   const scopes = activeBlock?.children ?? [];
@@ -160,39 +211,105 @@ export function Sidebar({
             {scopes.map((scope) => {
               const counts = countTests(scope);
               const isActive = scope.id === selectedScopeId;
+              const isEditing = editingScopeId === scope.id;
+              const isMenuOpen = scopeMenuId === scope.id;
+
               return (
-                <li key={scope.id}>
-                  <button
-                    className={`w-full flex items-center gap-2 px-3 py-2.5 text-sm transition-all text-left relative ${
+                <li key={scope.id} className="group/scope relative">
+                  <div
+                    className={`flex items-center gap-2 px-2 py-2.5 text-sm transition-all relative border-l-2 ${
                       isActive
-                        ? "bg-accent/50 text-foreground font-medium border-l-2 border-primary pl-[10px]"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/30 border-l-2 border-transparent pl-[10px]"
+                        ? "bg-accent/50 text-foreground font-medium border-primary"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent/30 border-transparent"
                     }`}
-                    onClick={() => onSelectScope(scope.id)}
                   >
-                    <span className="flex-1 truncate">{scope.name}</span>
-                    {/* Tiny status counts */}
-                    <span className="flex items-center gap-1.5 shrink-0 text-[10px] leading-none">
-                      {counts.passed > 0 && (
-                        <span className="flex items-center gap-0.5 text-emerald-500">
-                          <Check className="h-2.5 w-2.5" />
-                          {counts.passed}
+                    {isEditing ? (
+                      /* Inline rename input */
+                      <input
+                        ref={renameInputRef}
+                        value={editingScopeName}
+                        onChange={(e) => setEditingScopeName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitRename();
+                          if (e.key === "Escape") cancelRename();
+                        }}
+                        onBlur={commitRename}
+                        className="flex-1 bg-input border border-border rounded px-1.5 py-0.5 text-sm focus:outline-none focus:ring-1 focus:ring-ring min-w-0"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    ) : (
+                      <button
+                        className="flex-1 flex items-center gap-2 text-left min-w-0"
+                        onClick={() => onSelectScope(scope.id)}
+                      >
+                        <span className="flex-1 truncate">{scope.name}</span>
+                        {/* Tiny status counts */}
+                        <span className="flex items-center gap-1.5 shrink-0 text-[10px] leading-none">
+                          {counts.passed > 0 && (
+                            <span className="flex items-center gap-0.5 text-emerald-500">
+                              <Check className="h-2.5 w-2.5" />
+                              {counts.passed}
+                            </span>
+                          )}
+                          {counts.failed > 0 && (
+                            <span className="flex items-center gap-0.5 text-red-500">
+                              <X className="h-2.5 w-2.5" />
+                              {counts.failed}
+                            </span>
+                          )}
+                          {counts.pending > 0 && (
+                            <span className="flex items-center gap-0.5 text-muted-foreground">
+                              <Circle className="h-2 w-2" />
+                              {counts.pending}
+                            </span>
+                          )}
                         </span>
-                      )}
-                      {counts.failed > 0 && (
-                        <span className="flex items-center gap-0.5 text-red-500">
-                          <X className="h-2.5 w-2.5" />
-                          {counts.failed}
-                        </span>
-                      )}
-                      {counts.pending > 0 && (
-                        <span className="flex items-center gap-0.5 text-muted-foreground">
-                          <Circle className="h-2 w-2" />
-                          {counts.pending}
-                        </span>
-                      )}
-                    </span>
-                  </button>
+                      </button>
+                    )}
+
+                    {/* "..." menu button — visible on hover or when menu is open */}
+                    {!isEditing && (
+                      <div
+                        className={`shrink-0 relative ${isMenuOpen ? "" : "opacity-0 group-hover/scope:opacity-100"} transition-opacity`}
+                        ref={isMenuOpen ? scopeMenuRef : undefined}
+                      >
+                        <button
+                          className="p-0.5 rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setScopeMenuId(isMenuOpen ? null : scope.id);
+                          }}
+                          aria-label="Scope options"
+                        >
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
+
+                        {isMenuOpen && (
+                          <div className="absolute right-0 top-6 z-30 w-40 bg-popover border border-border rounded-lg shadow-lg py-1 text-sm">
+                            <button
+                              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-secondary transition-colors text-left"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startRename(scope);
+                              }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Rename
+                            </button>
+                            <button
+                              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-secondary transition-colors text-left text-destructive hover:text-destructive"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setScopeMenuId(null);
+                                onDeleteScope(scope.id);
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </li>
               );
             })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Play,
   ChevronDown,
@@ -11,6 +11,9 @@ import {
   X,
   Loader2,
   FlaskConical,
+  MoreVertical,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import type { TreeNode } from "@/lib/hooks/use-tree-data";
 
@@ -87,6 +90,13 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
   const [saving, setSaving] = useState(false);
   const uploadRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
+  // Section menu / rename state
+  const [sectionMenuId, setSectionMenuId] = useState<string | null>(null);
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
+  const [editingSectionName, setEditingSectionName] = useState("");
+  const sectionMenuRef = useRef<HTMLDivElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+
   // Find scope node in tree
   let scopeNode: TreeNode | undefined;
   for (const block of tree) {
@@ -101,6 +111,58 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
       .then((r) => r.json())
       .then((data) => setScope(data));
   }, [scopeId]);
+
+  // Close section menu on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (sectionMenuRef.current && !sectionMenuRef.current.contains(e.target as Node)) {
+        setSectionMenuId(null);
+      }
+    }
+    if (sectionMenuId) {
+      document.addEventListener("mousedown", handleClick);
+    }
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [sectionMenuId]);
+
+  // Focus rename input when editing starts
+  useEffect(() => {
+    if (editingSectionId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [editingSectionId]);
+
+  const startSectionRename = useCallback((section: TreeNode) => {
+    setSectionMenuId(null);
+    setEditingSectionId(section.id);
+    setEditingSectionName(section.name);
+  }, []);
+
+  const commitSectionRename = useCallback(async () => {
+    if (editingSectionId && editingSectionName.trim()) {
+      await fetch(`/api/sections/${editingSectionId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editingSectionName.trim() }),
+      });
+      onRefresh();
+    }
+    setEditingSectionId(null);
+    setEditingSectionName("");
+  }, [editingSectionId, editingSectionName, onRefresh]);
+
+  const cancelSectionRename = useCallback(() => {
+    setEditingSectionId(null);
+    setEditingSectionName("");
+  }, []);
+
+  const handleDeleteSection = useCallback(async (sectionId: string) => {
+    setSectionMenuId(null);
+    if (!confirm("Delete this section and all its tests? This cannot be undone.")) return;
+    await fetch(`/api/sections/${sectionId}`, { method: "DELETE" });
+    onRefresh();
+  }, [onRefresh]);
 
   if (!scopeNode) {
     return (
@@ -255,19 +317,76 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
           <div className="space-y-5">
             {sections.map((section) => {
               const tests = section.children || [];
+              const isEditingSection = editingSectionId === section.id;
+              const isSectionMenuOpen = sectionMenuId === section.id;
+
               return (
                 <div key={section.id} className="space-y-1">
                   {/* Section header */}
-                  <div className="flex items-center justify-between py-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {section.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between py-1.5 group/section">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isEditingSection ? (
+                        <input
+                          ref={renameInputRef}
+                          value={editingSectionName}
+                          onChange={(e) => setEditingSectionName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") commitSectionRename();
+                            if (e.key === "Escape") cancelSectionRename();
+                          }}
+                          onBlur={commitSectionRename}
+                          className="bg-input border border-border rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider focus:outline-none focus:ring-1 focus:ring-ring min-w-0 w-40"
+                        />
+                      ) : (
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                          {section.name}
+                        </span>
+                      )}
+                      <span className="text-xs text-muted-foreground shrink-0">
                         ({tests.length} test{tests.length !== 1 ? "s" : ""})
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
+                      {/* Section "..." menu */}
+                      <div
+                        className={`relative ${isSectionMenuOpen ? "" : "opacity-0 group-hover/section:opacity-100"} transition-opacity`}
+                        ref={isSectionMenuOpen ? sectionMenuRef : undefined}
+                      >
+                        <button
+                          className="p-1 rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionMenuId(isSectionMenuOpen ? null : section.id);
+                          }}
+                          aria-label="Section options"
+                        >
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
+
+                        {isSectionMenuOpen && (
+                          <div className="absolute right-0 top-7 z-20 w-44 bg-popover border border-border rounded-lg shadow-lg py-1 text-sm">
+                            <button
+                              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-secondary transition-colors text-left"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startSectionRename(section);
+                              }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Rename
+                            </button>
+                            <button
+                              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-secondary transition-colors text-left text-destructive hover:text-destructive"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteSection(section.id);
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete Section
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
                       {/* Hidden file input per section */}
                       <input
                         ref={(el) => { uploadRefs.current[section.id] = el; }}

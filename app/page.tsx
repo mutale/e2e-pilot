@@ -164,6 +164,22 @@ function HomeContent() {
     openModal("block-edit");
   }, [selectBlock, openModal]);
 
+  const handleRenameScope = useCallback(async (scopeId: string, newName: string) => {
+    await fetch(`/api/scopes/${scopeId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newName }),
+    });
+    refresh();
+  }, [refresh]);
+
+  const handleDeleteScope = useCallback(async (scopeId: string) => {
+    if (!confirm("Delete this scope and all its tests? This cannot be undone.")) return;
+    await fetch(`/api/scopes/${scopeId}`, { method: "DELETE" });
+    await refresh();
+    setState((s) => ({ ...s, selectedScopeId: null, selectedTestId: null }));
+  }, [refresh]);
+
   const handleRun = useCallback(async (targetType: string, targetId: string, headed?: boolean) => {
     await fetch("/api/runs", {
       method: "POST",
@@ -305,6 +321,8 @@ function HomeContent() {
               onAddBlock={() => setCreateDialog({ type: "block" })}
               onAddScope={(blockId) => setCreateDialog({ type: "scope", parentId: blockId })}
               onEditBlock={() => openModal("block-edit")}
+              onRenameScope={handleRenameScope}
+              onDeleteScope={handleDeleteScope}
             />
           </div>
         )}
@@ -326,6 +344,8 @@ function HomeContent() {
                 onAddBlock={() => { setCreateDialog({ type: "block" }); setSidebarOpen(false); }}
                 onAddScope={(blockId) => { setCreateDialog({ type: "scope", parentId: blockId }); setSidebarOpen(false); }}
                 onEditBlock={() => { openModal("block-edit"); setSidebarOpen(false); }}
+                onRenameScope={handleRenameScope}
+                onDeleteScope={handleDeleteScope}
               />
             </div>
           </div>
