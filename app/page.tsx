@@ -226,11 +226,11 @@ export default function Home() {
         onHome={goHome}
         onOpenSettings={() => openModal("settings")}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
-        showHamburger={tree.length > 0}
+        showHamburger={tree.length > 0 && !!state.selectedBlockId}
       />
       <div className="flex flex-1 overflow-hidden">
-        {/* Desktop sidebar - always visible on md+ */}
-        {tree.length > 0 && (
+        {/* Desktop sidebar - visible when a block is selected */}
+        {tree.length > 0 && state.selectedBlockId && (
           <div className="hidden md:flex shrink-0">
             <Sidebar
               tree={tree}
@@ -246,7 +246,7 @@ export default function Home() {
         )}
 
         {/* Mobile sidebar overlay */}
-        {sidebarOpen && tree.length > 0 && (
+        {sidebarOpen && tree.length > 0 && state.selectedBlockId && (
           <div className="fixed inset-0 z-40 md:hidden sidebar-overlay">
             <div
               className="absolute inset-0 bg-black/50 backdrop-blur-sm"
