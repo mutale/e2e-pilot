@@ -7,25 +7,154 @@ datasource db {
   provider = "sqlite"
 }
 
+// ── Auth models ──
+model User {
+  id            String    @id @default(cuid())
+  name          String    @default("")
+  email         String    @unique
+  emailVerified DateTime?
+  image         String    @default("")
+  passwordHash  String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  memberships   WorkspaceMember[]
+  apiTokens     ApiToken[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ── Workspace models ──
+model Workspace {
+  id        String            @id @default(cuid())
+  name      String
+  slug      String            @unique
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  members       WorkspaceMember[]
+  blocks        TestBlock[]
+  apiTokens     ApiToken[]
+  settings      Settings?
+  webhooks      WebhookConfig[]
+  scheduledRuns ScheduledRun[]
+  notifications NotificationConfig[]
+}
+
+model WorkspaceMember {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        String    @default("editor")
+  joinedAt    DateTime  @default(now())
+
+  @@unique([workspaceId, userId])
+}
+
+model ApiToken {
+  id          String    @id @default(cuid())
+  name        String
+  token       String    @unique
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+// ── Settings ──
 model Settings {
-  id                   Int      @id @default(1)
-  aiProvider           String   @default("claude-cli")
-  openaiApiKey         String   @default("")
-  anthropicApiKey      String   @default("")
-  defaultExtensionPath String   @default("../iframe-bridge-extension")
-  defaultHeadless      Boolean  @default(true)
-  updatedAt            DateTime @updatedAt
+  id                   Int        @id @default(1)
+  workspaceId          String?    @unique
+  workspace            Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  aiProvider           String     @default("claude-cli")
+  aiModel              String     @default("")
+  openaiApiKey         String     @default("")
+  anthropicApiKey      String     @default("")
+  geminiApiKey         String     @default("")
+  defaultExtensionPath String     @default("../iframe-bridge-extension")
+  defaultHeadless      Boolean    @default(true)
+  updatedAt            DateTime   @updatedAt
 }
 
 model TestBlock {
-  id              String      @id @default(cuid())
-  name            String
-  startUrl        String
-  authRequired    Boolean     @default(false)
-  authStoragePath String      @default("")
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  scopes          TestScope[]
+  id               String            @id @default(cuid())
+  workspaceId      String?
+  workspace        Workspace?        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name             String
+  startUrl         String
+  authRequired     Boolean           @default(false)
+  authStoragePath  String            @default("")
+  authConfiguredAt DateTime?
+  authExpiresAt    DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  scopes           TestScope[]
+  securityConsents SecurityConsent[]
+  profile          AppProfile?
+}
+
+model AppProfile {
+  id                 String    @id @default(cuid())
+  blockId            String    @unique
+  block              TestBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  description        String    @default("")
+  appType            String    @default("")
+  features           String    @default("")
+  flows              String    @default("")
+  sitemap            String    @default("")
+  crawlData          String    @default("")
+  userNotes          String    @default("")
+  docUrls            String    @default("")
+  status             String    @default("pending")
+  errorMessage       String    @default("")
+  lastInvestigatedAt DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model SecurityConsent {
+  id          String   @id @default(cuid())
+  blockId     String
+  block       TestBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  consentText String
+  consentedAt DateTime @default(now())
 }
 
 model TestScope {
@@ -33,6 +162,7 @@ model TestScope {
   blockId         String
   block           TestBlock     @relation(fields: [blockId], references: [id], onDelete: Cascade)
   name            String
+  testMode        String        @default("functional")
   navigationSteps String        @default("")
   extensionPath   String        @default("")
   useBridge       Boolean       @default(true)
@@ -55,27 +185,103 @@ model TestSection {
 }
 
 model TestCase {
-  id            String    @id @default(cuid())
+  id            String     @id @default(cuid())
   sectionId     String
   section       TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   name          String
-  freeText      String    @default("")
-  generatedCode String    @default("")
-  codeStatus    String    @default("not_generated")
-  order         Int       @default(0)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  freeText      String     @default("")
+  generatedCode String     @default("")
+  codeStatus    String     @default("not_generated")
+  testTarget    String     @default("both")
+  owaspCategory String     @default("")
+  frameIndex    Int        @default(0)
+  order                Int        @default(0)
+  goldenScreenshotPath String     @default("")
+  visualThreshold      Float      @default(0.1)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
   runs          TestRun[]
+  steps         TestStep[]
+}
+
+model TestStep {
+  id            String   @id @default(cuid())
+  testCaseId    String
+  testCase      TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  name          String
+  description   String   @default("")
+  generatedCode String   @default("")
+  codeStatus    String   @default("not_generated")
+  frameIndex    Int      @default(0)
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model TestRun {
-  id            String    @id @default(cuid())
-  testCaseId    String
-  testCase      TestCase  @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
-  status        String    @default("running")
-  errorMessage  String    @default("")
-  log           String    @default("")
-  artifactsPath String    @default("")
-  startedAt     DateTime  @default(now())
-  finishedAt    DateTime?
+  id                String         @id @default(cuid())
+  testCaseId        String
+  testCase          TestCase       @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  status            String         @default("running")
+  errorMessage      String         @default("")
+  log               String         @default("")
+  artifactsPath     String         @default("")
+  severity          String         @default("")
+  remediationStatus String         @default("")
+  startedAt         DateTime       @default(now())
+  finishedAt        DateTime?
+  artifacts         TestArtifact[]
+}
+
+model TestArtifact {
+  id       String  @id @default(cuid())
+  runId    String
+  run      TestRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  type     String
+  filePath String
+  label    String  @default("")
+}
+
+// ── Notification models ──
+model NotificationConfig {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  type        String   @default("slack")
+  webhookUrl  String   @default("")
+  events      String   @default("run-complete,test-fail")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ── Integration models ──
+model WebhookConfig {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider    String    @default("github")
+  repoUrl     String    @default("")
+  secret      String    @default("")
+  events      String    @default("push,pull_request")
+  targetType  String    @default("block")
+  targetId    String    @default("")
+  enabled     Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ScheduledRun {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  cronExpr    String
+  targetType  String
+  targetId    String
+  enabled     Boolean   @default(true)
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }

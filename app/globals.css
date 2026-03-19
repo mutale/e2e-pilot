@@ -5,9 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #ffffff;
+  --background: #f8f8fa;
   --foreground: #09090b;
-  --card: #fafafa;
+  --card: #ffffff;
   --card-foreground: #09090b;
   --popover: #ffffff;
   --popover-foreground: #09090b;
@@ -15,7 +15,7 @@
   --primary-foreground: #ffffff;
   --secondary: #f4f4f5;
   --secondary-foreground: #09090b;
-  --muted: #f4f4f5;
+  --muted: #f3f3f6;
   --muted-foreground: #71717a;
   --accent: #f0ebff;
   --accent-foreground: #09090b;
@@ -40,10 +40,14 @@
   --status-pending-text: #a1a1aa;
   --status-running: #3b82f6;
 
-  --gradient-accent: linear-gradient(135deg, #7c3aed, #0ea5e9);
+  --gradient-accent: linear-gradient(135deg, #7c3aed, #6366f1);
+
+  --status-error-bg: #fff7ed;
+  --status-error-border: #fed7aa;
+  --status-error-text: #f97316;
 
   /* Sidebar is slightly off-white in light mode for visual separation */
-  --sidebar-bg: #f4f4f5;
+  --sidebar-bg: #f1f0f5;
 }
 
 .dark {
@@ -58,17 +62,17 @@
   --secondary: #18182f;
   --secondary-foreground: #fafafa;
   --muted: #18182f;
-  --muted-foreground: #71717a;
+  --muted-foreground: #8b8b99;
   --accent: #18182f;
   --accent-foreground: #fafafa;
   --destructive: #ef4444;
-  --border: #2a2a45;
+  --border: #2e2e4a;
   --input: #111118;
   --ring: #7c3aed;
 
   --surface: #111118;
   --surface-elevated: #18182f;
-  --border-subtle: #1a1a2e;
+  --border-subtle: #222240;
 
   --status-passed-bg: #0d1a0d;
   --status-passed-border: #14532d;
@@ -81,7 +85,11 @@
   --status-pending-text: #71717a;
   --status-running: #3b82f6;
 
-  --gradient-accent: linear-gradient(135deg, #7c3aed, #0ea5e9);
+  --gradient-accent: linear-gradient(135deg, #7c3aed, #6366f1);
+
+  --status-error-bg: #1a120d;
+  --status-error-border: #7c2d12;
+  --status-error-text: #f97316;
 
   /* Sidebar matches card in dark mode */
   --sidebar-bg: #111118;
@@ -129,8 +137,12 @@
     @apply font-sans;
   }
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display), system-ui, sans-serif;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+  body {
+    font-family: var(--font-sans), system-ui, sans-serif;
   }
 }
 
@@ -150,7 +162,7 @@
 
 /* Card shadow for light mode depth */
 :root .card-shadow {
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
 }
 .dark .card-shadow {
   box-shadow: none;
@@ -158,7 +170,9 @@
 
 /* Card glow hover */
 .card-glow:hover {
-  box-shadow: 0 0 0 1px rgba(124,58,237,0.3), 0 4px 12px rgba(124,58,237,0.1);
+  box-shadow: 0 0 0 1px rgba(124,58,237,0.2), 0 8px 24px rgba(124,58,237,0.08);
+  transform: translateY(-1px);
+  transition: all 0.2s ease;
 }
 
 /* Mobile sidebar overlay */

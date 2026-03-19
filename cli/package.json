@@ -1,0 +1,12 @@
+{
+  "name": "e2e-pilot-cli",
+  "version": "1.0.0",
+  "description": "CLI for E2E Pilot test management platform",
+  "main": "index.js",
+  "bin": {
+    "e2e-pilot": "./index.js"
+  },
+  "scripts": {
+    "build": "npx tsc index.ts --outDir dist --target ES2020 --module commonjs --esModuleInterop"
+  }
+}

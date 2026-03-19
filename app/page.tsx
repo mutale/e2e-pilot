@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { TopBar, type Breadcrumb } from "@/components/top-bar";
 import { Sidebar } from "@/components/sidebar";
 import { Dashboard } from "@/components/views/dashboard";
@@ -11,19 +12,25 @@ import { SettingsView } from "@/components/views/settings";
 import { ScopeContent } from "@/components/scope-content";
 import { BlockPage } from "@/components/views/block-page";
 import { CreateDialog } from "@/components/create-dialog";
+import { InvestigationPanel } from "@/components/investigation-panel";
+import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { WorkspaceSettingsView } from "@/components/views/workspace-settings";
 import { useTreeData } from "@/lib/hooks/use-tree-data";
+import { useWorkspace } from "@/lib/hooks/use-workspace";
+import { useRunProgress } from "@/lib/hooks/use-run-progress";
 
 type AppState = {
   selectedBlockId: string | null;
   selectedScopeId: string | null;
   selectedTestId: string | null;
-  modal: "settings" | "block-edit" | null;
+  modal: "settings" | "block-edit" | "workspace-settings" | null;
 };
 
 function HomeContent() {
   const { tree, loading, refresh } = useTreeData();
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const { data: session } = useSession();
+  const { workspaces, current: currentWorkspace, currentId: currentWorkspaceId, switchWorkspace, refresh: refreshWorkspaces } = useWorkspace();
 
   const [state, setState] = useState<AppState>({
     selectedBlockId: null,
@@ -32,17 +39,53 @@ function HomeContent() {
     modal: null,
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [bridgeStatus, setBridgeStatus] = useState<{ valid: boolean; manifest?: { name: string; version: string } } | null>(null);
   const [createDialog, setCreateDialog] = useState<{
     type: "block" | "scope" | "section" | "test";
     parentId?: string;
   } | null>(null);
+  const [investigatingBlock, setInvestigatingBlock] = useState<{ id: string; name: string } | null>(null);
+
+  // Build URL from state
+  function buildUrl(s: AppState): string {
+    if (s.selectedTestId && s.selectedScopeId && s.selectedBlockId) {
+      return `/block/${s.selectedBlockId}/scope/${s.selectedScopeId}/test/${s.selectedTestId}`;
+    }
+    if (s.selectedScopeId && s.selectedBlockId) {
+      return `/block/${s.selectedBlockId}/scope/${s.selectedScopeId}`;
+    }
+    if (s.selectedBlockId) {
+      return `/block/${s.selectedBlockId}`;
+    }
+    return "/";
+  }
+
+  // Parse URL to state
+  function parseUrl(pathname: string): Partial<AppState> {
+    // /block/{blockId}/scope/{scopeId}/test/{testId}
+    const testMatch = pathname.match(/^\/block\/([^/]+)\/scope\/([^/]+)\/test\/([^/]+)/);
+    if (testMatch) return { selectedBlockId: testMatch[1], selectedScopeId: testMatch[2], selectedTestId: testMatch[3] };
+
+    const scopeMatch = pathname.match(/^\/block\/([^/]+)\/scope\/([^/]+)/);
+    if (scopeMatch) return { selectedBlockId: scopeMatch[1], selectedScopeId: scopeMatch[2], selectedTestId: null };
+
+    const blockMatch = pathname.match(/^\/block\/([^/]+)/);
+    if (blockMatch) return { selectedBlockId: blockMatch[1], selectedScopeId: null, selectedTestId: null };
+
+    return { selectedBlockId: null, selectedScopeId: null, selectedTestId: null };
+  }
 
   // Initialize state from URL on mount
   useEffect(() => {
+    const parsed = parseUrl(window.location.pathname);
+    // Also check legacy query string format
     const blockId = searchParams.get("block");
     const scopeId = searchParams.get("scope");
     const testId = searchParams.get("test");
-    if (blockId || scopeId || testId) {
+
+    if (parsed.selectedBlockId) {
+      setState((s) => ({ ...s, ...parsed }));
+    } else if (blockId || scopeId || testId) {
       setState((s) => ({
         ...s,
         selectedBlockId: blockId || s.selectedBlockId,
@@ -53,27 +96,44 @@ function HomeContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync state to URL
+  // Sync state to URL using pushState (not replace!)
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (state.selectedBlockId) params.set("block", state.selectedBlockId);
-    if (state.selectedScopeId) params.set("scope", state.selectedScopeId);
-    if (state.selectedTestId) params.set("test", state.selectedTestId);
-    const url = params.toString() ? `/?${params.toString()}` : "/";
-    router.replace(url, { scroll: false });
-  }, [state.selectedBlockId, state.selectedScopeId, state.selectedTestId, router]);
+    const newUrl = buildUrl(state);
+    if (window.location.pathname !== newUrl) {
+      window.history.pushState({}, "", newUrl);
+    }
+  }, [state.selectedBlockId, state.selectedScopeId, state.selectedTestId]);
 
-  // SSE listener for real-time updates
+  // Listen for browser back/forward
   useEffect(() => {
-    const eventSource = new EventSource("/api/runs/events");
-    eventSource.onmessage = () => {
-      refresh();
+    const handlePopState = () => {
+      const parsed = parseUrl(window.location.pathname);
+      setState((s) => ({ ...s, ...parsed, modal: s.modal }));
     };
-    eventSource.onerror = () => {
-      // Reconnect handled by browser automatically
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  // Run progress tracking (replaces old SSE listener)
+  const { progressByBlock, runToast, runSummaries, clearRunSummary, setRefreshFn, getScopeProgress, getSectionProgress, activeTestIds } = useRunProgress(tree);
+
+  // Wire up refresh so the hook can call it on every SSE event
+  useEffect(() => {
+    setRefreshFn(refresh);
+  }, [refresh, setRefreshFn]);
+
+  // Fetch bridge status on mount + every 30s
+  useEffect(() => {
+    const fetchStatus = () => {
+      fetch("/api/bridge/status")
+        .then((r) => r.json())
+        .then(setBridgeStatus)
+        .catch(() => {});
     };
-    return () => eventSource.close();
-  }, [refresh]);
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Navigation handlers
   const selectBlock = useCallback((blockId: string) => {
@@ -110,7 +170,7 @@ function HomeContent() {
   }, [selectBlock, selectScope, selectTest]);
 
   // Creation dialog confirm handler
-  const handleCreateConfirm = useCallback(async (name: string) => {
+  const handleCreateConfirm = useCallback(async (name: string, startUrl?: string) => {
     if (!createDialog) return;
     const { type, parentId } = createDialog;
 
@@ -118,7 +178,7 @@ function HomeContent() {
     let body: Record<string, string>;
     if (type === "block") {
       url = "/api/blocks";
-      body = { name, startUrl: "" };
+      body = { name, startUrl: startUrl || "" };
     } else if (type === "scope") {
       url = "/api/scopes";
       body = { blockId: parentId!, name };
@@ -138,6 +198,12 @@ function HomeContent() {
     const created = await res.json();
     await refresh();
     setCreateDialog(null);
+
+    // If block was created with a URL, trigger investigation
+    if (type === "block" && startUrl) {
+      setInvestigatingBlock({ id: created.id, name });
+      return;
+    }
 
     // Navigate to the new item
     if (type === "block") selectBlock(created.id);
@@ -180,11 +246,11 @@ function HomeContent() {
     setState((s) => ({ ...s, selectedScopeId: null, selectedTestId: null }));
   }, [refresh]);
 
-  const handleRun = useCallback(async (targetType: string, targetId: string, headed?: boolean) => {
+  const handleRun = useCallback(async (targetType: string, targetId: string, headed?: boolean, skipAuth?: boolean, runMode?: string) => {
     await fetch("/api/runs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetType, targetId, headed: headed ?? false }),
+      body: JSON.stringify({ targetType, targetId, headed: headed ?? false, skipAuth: skipAuth ?? false, runMode: runMode || "functional" }),
     });
     refresh();
   }, [refresh]);
@@ -253,6 +319,11 @@ function HomeContent() {
           onRun={handleRun}
           onRefresh={refresh}
           onAdd={(parentId, childType) => setCreateDialog({ type: childType as "section" | "test", parentId })}
+          onDeleteScope={() => handleDeleteScope(state.selectedScopeId!)}
+          runProgress={progressByBlock}
+          getScopeProgress={getScopeProgress}
+          getSectionProgress={getSectionProgress}
+          activeTestIds={activeTestIds}
         />
       );
     }
@@ -268,6 +339,10 @@ function HomeContent() {
           onAddScope={() => setCreateDialog({ type: "scope", parentId: state.selectedBlockId! })}
           onRun={handleRun}
           onRefresh={refresh}
+          runProgress={progressByBlock}
+          getScopeProgress={getScopeProgress}
+          runSummaries={runSummaries}
+          onClearSummary={clearRunSummary}
         />
       );
     }
@@ -280,6 +355,9 @@ function HomeContent() {
         onAddBlock={() => setCreateDialog({ type: "block" })}
         onEditBlock={handleEditBlock}
         onDeleteBlock={handleDeleteBlock}
+        runProgress={progressByBlock}
+        runSummaries={runSummaries}
+        onClearSummary={clearRunSummary}
       />
     );
   };
@@ -307,6 +385,29 @@ function HomeContent() {
         onOpenSettings={() => openModal("settings")}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
         showHamburger={tree.length > 0 && !!state.selectedBlockId}
+        bridgeStatus={bridgeStatus}
+        user={session?.user}
+        workspaceSwitcher={
+          <WorkspaceSwitcher
+            currentWorkspaceId={currentWorkspaceId}
+            onSwitch={switchWorkspace}
+            onHome={goHome}
+            onCreate={() => {
+              const name = prompt("Workspace name:");
+              if (!name?.trim()) return;
+              fetch("/api/workspaces", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim() }),
+              })
+                .then((r) => r.json())
+                .then((ws) => {
+                  refreshWorkspaces();
+                  switchWorkspace(ws.id);
+                });
+            }}
+          />
+        }
       />
       <div className="flex flex-1 overflow-hidden">
         {/* Desktop sidebar - visible when a block is selected */}
@@ -372,15 +473,55 @@ function HomeContent() {
         </div>
       )}
 
+      {state.modal === "workspace-settings" && currentWorkspaceId && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm">
+          <WorkspaceSettingsView
+            workspaceId={currentWorkspaceId}
+            onClose={closeModal}
+            onDeleted={() => {
+              refreshWorkspaces();
+              goHome();
+            }}
+          />
+        </div>
+      )}
+
       {/* Create Dialog */}
       {createDialog && (
         <CreateDialog
           title={`Create ${createDialog.type.charAt(0).toUpperCase() + createDialog.type.slice(1)}`}
           description={dialogDescriptions[createDialog.type]}
           placeholder={dialogPlaceholders[createDialog.type]}
+          showUrl={createDialog.type === "block"}
           onConfirm={handleCreateConfirm}
           onCancel={() => setCreateDialog(null)}
         />
+      )}
+
+      {/* Investigation Panel */}
+      {investigatingBlock && (
+        <InvestigationPanel
+          blockId={investigatingBlock.id}
+          blockName={investigatingBlock.name}
+          onComplete={() => {
+            const id = investigatingBlock.id;
+            setInvestigatingBlock(null);
+            refresh();
+            selectBlock(id);
+          }}
+          onSkip={() => {
+            const id = investigatingBlock.id;
+            setInvestigatingBlock(null);
+            selectBlock(id);
+          }}
+        />
+      )}
+
+      {/* Run toast notification */}
+      {runToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg bg-card border border-border shadow-lg text-sm font-medium animate-in fade-in slide-in-from-bottom-2 max-w-md text-center">
+          {runToast}
+        </div>
       )}
     </div>
   );

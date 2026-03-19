@@ -17,8 +17,9 @@ export type ExtensionFixtures = {
 export const test = base.extend<ExtensionFixtures>({
   // eslint-disable-next-line no-empty-pattern
   context: async ({}, use) => {
+    const isHeaded = process.env.HEADED === "true" || process.env.HEADED === "1";
     const context = await chromium.launchPersistentContext("", {
-      headless: false,
+      headless: !isHeaded,
       args: [
         `--disable-extensions-except=${EXTENSION_PATH}`,
         `--load-extension=${EXTENSION_PATH}`,

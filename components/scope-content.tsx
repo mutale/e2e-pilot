@@ -14,32 +14,39 @@ import {
   MoreVertical,
   Pencil,
   Trash2,
+  ShieldAlert,
+  Gauge,
+  Sparkles,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Circle,
 } from "lucide-react";
 import type { TreeNode } from "@/lib/hooks/use-tree-data";
+import type { RunProgress } from "@/lib/hooks/use-run-progress";
+import { BridgeWizard } from "@/components/bridge-wizard";
+import { TestSuggestions } from "@/components/test-suggestions";
 
 type Props = {
   scopeId: string;
   tree: TreeNode[];
   onSelectTest: (id: string) => void;
-  onRun: (targetType: string, targetId: string, headed?: boolean) => void;
+  onRun: (targetType: string, targetId: string, headed?: boolean, skipAuth?: boolean, runMode?: string) => void;
   onRefresh: () => void;
   onAdd: (parentId: string, childType: string) => void;
+  onDeleteScope?: () => void;
+  runProgress?: Record<string, RunProgress>;
+  getScopeProgress?: (scopeId: string) => RunProgress | null;
+  getSectionProgress?: (sectionId: string) => RunProgress | null;
+  activeTestIds?: Set<string>;
 };
 
 function StatusDot({ status }: { status?: string }) {
-  const styles: Record<string, React.CSSProperties> = {
-    passed: { backgroundColor: "var(--status-passed-text)" },
-    failed: { backgroundColor: "var(--status-failed-text)" },
-    running: { backgroundColor: "var(--status-running)" },
-    error: { backgroundColor: "#f97316" },
-  };
-  const extra = status === "running" ? " animate-pulse" : "";
-  return (
-    <div
-      className={`w-2 h-2 rounded-full shrink-0${extra}`}
-      style={styles[status || ""] || { backgroundColor: "var(--status-pending-text)" }}
-    />
-  );
+  if (status === "passed") return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />;
+  if (status === "failed") return <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />;
+  if (status === "running") return <Loader2 className="w-3.5 h-3.5 text-blue-500 animate-pulse shrink-0" />;
+  if (status === "error") return <AlertCircle className="w-3.5 h-3.5 text-orange-500 shrink-0" />;
+  return <Circle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />;
 }
 
 function StatusBadge({ status }: { status?: string }) {
@@ -84,11 +91,33 @@ function StatusBadge({ status }: { status?: string }) {
   );
 }
 
-export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, onAdd }: Props) {
-  const [scope, setScope] = useState<any>(null);
+export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, onAdd, onDeleteScope, runProgress, getScopeProgress, getSectionProgress, activeTestIds }: Props) {
+  const [scope, setScope] = useState<{
+    id: string;
+    name: string;
+    testMode: string;
+    navigationSteps: string;
+    extensionPath: string;
+    useBridge: boolean;
+    blockId: string;
+  } | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const uploadRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  // Bridge status
+  const [bridgeStatus, setBridgeStatus] = useState<{ valid: boolean; error?: string } | null>(null);
+  const [showBridgeWizard, setShowBridgeWizard] = useState(false);
+
+  // Security consent state
+  const [showConsentDialog, setShowConsentDialog] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [consentNotes, setConsentNotes] = useState("");
+  const [pendingSecuritySwitch, setPendingSecuritySwitch] = useState(false);
+
+  // Suggest tests state
+  const [suggestSection, setSuggestSection] = useState<string | null>(null);
+  const [blockUrl, setBlockUrl] = useState<string>("");
 
   // Section menu / rename state
   const [sectionMenuId, setSectionMenuId] = useState<string | null>(null);
@@ -97,11 +126,16 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
   const sectionMenuRef = useRef<HTMLDivElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  // Find scope node in tree
+  // Find scope node in tree (and its parent block)
   let scopeNode: TreeNode | undefined;
+  let blockNode: TreeNode | undefined;
   for (const block of tree) {
-    scopeNode = block.children?.find((s) => s.id === scopeId);
-    if (scopeNode) break;
+    const found = block.children?.find((s) => s.id === scopeId);
+    if (found) {
+      scopeNode = found;
+      blockNode = block;
+      break;
+    }
   }
 
   // Fetch editable scope data
@@ -111,6 +145,33 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
       .then((r) => r.json())
       .then((data) => setScope(data));
   }, [scopeId]);
+
+  // Fetch block URL for test suggestions
+  useEffect(() => {
+    if (!scope?.blockId) return;
+    fetch(`/api/blocks/${scope.blockId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.startUrl) setBlockUrl(data.startUrl);
+      })
+      .catch(() => {});
+  }, [scope?.blockId]);
+
+  // Check bridge status when scope uses bridge
+  const checkBridgeStatus = useCallback(() => {
+    fetch("/api/bridge/status")
+      .then((r) => r.json())
+      .then((data) => setBridgeStatus(data))
+      .catch(() => setBridgeStatus({ valid: false, error: "Failed to check bridge status" }));
+  }, []);
+
+  useEffect(() => {
+    if (scope?.useBridge) {
+      checkBridgeStatus();
+    } else {
+      setBridgeStatus(null);
+    }
+  }, [scope?.useBridge, checkBridgeStatus]);
 
   // Close section menu on outside click
   useEffect(() => {
@@ -157,6 +218,53 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
     setEditingSectionName("");
   }, []);
 
+  const handleTestModeSwitch = useCallback(async (newMode: string) => {
+    if (newMode === "security" && blockNode) {
+      // Check for existing consent
+      try {
+        const res = await fetch(`/api/blocks/${blockNode.id}/security-consent`);
+        const consent = await res.json();
+        if (consent && consent.id) {
+          // Consent already exists, switch immediately
+          setScope((prev) => prev ? { ...prev, testMode: newMode } : prev);
+          return;
+        }
+      } catch {
+        // If check fails, show dialog anyway
+      }
+      // No consent — show dialog
+      setPendingSecuritySwitch(true);
+      setConsentChecked(false);
+      setConsentNotes("");
+      setShowConsentDialog(true);
+      return;
+    }
+    setScope((prev) => prev ? { ...prev, testMode: newMode } : prev);
+  }, [blockNode]);
+
+  const handleConsentConfirm = useCallback(async () => {
+    if (!blockNode) return;
+    try {
+      await fetch(`/api/blocks/${blockNode.id}/security-consent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ consentText: consentNotes || "Authorized by user" }),
+      });
+    } catch {
+      // proceed anyway
+    }
+    setShowConsentDialog(false);
+    setPendingSecuritySwitch(false);
+    setScope((prev) => prev ? { ...prev, testMode: "security" } : prev);
+  }, [blockNode, consentNotes]);
+
+  const handleConsentCancel = useCallback(() => {
+    setShowConsentDialog(false);
+    setPendingSecuritySwitch(false);
+    setConsentChecked(false);
+    setConsentNotes("");
+  }, []);
+
   const handleDeleteSection = useCallback(async (sectionId: string) => {
     setSectionMenuId(null);
     if (!confirm("Delete this section and all its tests? This cannot be undone.")) return;
@@ -189,6 +297,7 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: scope.name,
+        testMode: scope.testMode,
         navigationSteps: scope.navigationSteps,
         extensionPath: scope.extensionPath,
         useBridge: scope.useBridge,
@@ -212,7 +321,21 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
         {/* Scope Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">{scopeNode.name}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">{scopeNode.name}</h2>
+              {scope?.testMode === "security" && (
+                <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                  style={{ backgroundColor: "rgba(239,68,68,0.1)", color: "rgb(239,68,68)", border: "1px solid rgba(239,68,68,0.2)" }}>
+                  <ShieldAlert className="h-2.5 w-2.5" /> Security
+                </span>
+              )}
+              {scope?.testMode === "performance" && (
+                <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                  style={{ backgroundColor: "rgba(59,130,246,0.1)", color: "rgb(59,130,246)", border: "1px solid rgba(59,130,246,0.2)" }}>
+                  <Gauge className="h-2.5 w-2.5" /> Performance
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground mt-0.5">
               {sections.length} section{sections.length !== 1 ? "s" : ""} &middot;{" "}
               {sections.reduce((acc, s) => acc + (s.children?.length || 0), 0)} test
@@ -232,11 +355,32 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
               )}
             </button>
             <button
-              onClick={() => onRun("scope", scopeId)}
-              className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+              onClick={() => onRun("scope", scopeId, false, false, scope?.testMode === "security" ? "security" : "functional")}
+              disabled={!!getScopeProgress?.(scopeId)?.active || (!!blockNode && !!runProgress?.[blockNode.id]?.active)}
+              className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg transition-opacity disabled:opacity-50 disabled:cursor-not-allowed ${
+                scope?.testMode === "security"
+                  ? "bg-violet-500/10 text-violet-600 border border-violet-500/20 hover:bg-violet-500/20"
+                  : "bg-primary text-primary-foreground hover:opacity-90"
+              }`}
             >
-              <Play className="h-3.5 w-3.5" /> Run All
+              {getScopeProgress?.(scopeId)?.active || (blockNode && runProgress?.[blockNode.id]?.active) ? (
+                <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Running...</>
+              ) : (
+                <>
+                  {scope?.testMode === "security" ? <ShieldAlert className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  {scope?.testMode === "security" ? "Run Security" : "Run All"}
+                </>
+              )}
             </button>
+            {onDeleteScope && (
+              <button
+                onClick={onDeleteScope}
+                className="p-1.5 rounded-lg hover:bg-accent text-destructive/60 hover:text-destructive transition-colors"
+                title="Delete scope"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -251,6 +395,36 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
                 onChange={(e) => setScope({ ...scope, name: e.target.value })}
                 className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-muted-foreground block">Test Mode</label>
+              <div className="flex gap-2">
+                {([
+                  { value: "functional", label: "Functional", icon: FlaskConical, color: "primary" },
+                  { value: "security", label: "Security", icon: ShieldAlert, color: "destructive" },
+                  { value: "performance", label: "Performance", icon: Gauge, color: "blue" },
+                ] as const).map((mode) => {
+                  const isActive = (scope.testMode || "functional") === mode.value;
+                  const activeStyles: Record<string, React.CSSProperties> = {
+                    primary: { backgroundColor: "var(--primary)", color: "var(--primary-foreground)" },
+                    destructive: { backgroundColor: "rgba(239,68,68,0.9)", color: "#fff" },
+                    blue: { backgroundColor: "rgba(59,130,246,0.9)", color: "#fff" },
+                  };
+                  return (
+                    <button
+                      key={mode.value}
+                      type="button"
+                      onClick={() => handleTestModeSwitch(mode.value)}
+                      className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+                        isActive ? "border-transparent font-medium" : "border-border bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground"
+                      }`}
+                      style={isActive ? activeStyles[mode.color] : undefined}
+                    >
+                      <mode.icon className="h-3.5 w-3.5" /> {mode.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Navigation Steps</label>
@@ -293,6 +467,120 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
             </button>
           </div>
         )}
+
+        {/* Bridge Warning Banner */}
+        {scope?.useBridge && bridgeStatus && !bridgeStatus.valid && (
+          <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 flex items-center gap-3">
+            <ShieldAlert className="h-5 w-5 text-amber-500 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">Bridge Extension Not Found</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{bridgeStatus.error}</p>
+            </div>
+            <button
+              onClick={() => setShowBridgeWizard(true)}
+              className="shrink-0 flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 transition-colors text-amber-500 font-medium"
+            >
+              Set Up Bridge
+            </button>
+          </div>
+        )}
+
+        {/* Bridge Wizard Modal */}
+        {showBridgeWizard && (
+          <BridgeWizard
+            onClose={() => setShowBridgeWizard(false)}
+            onComplete={() => {
+              setShowBridgeWizard(false);
+              checkBridgeStatus();
+            }}
+          />
+        )}
+
+        {/* Security Consent Dialog */}
+        {showConsentDialog && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div className="bg-card border border-border rounded-xl shadow-2xl max-w-md w-full mx-4 p-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: "rgba(239,68,68,0.1)" }}>
+                  <ShieldAlert className="h-5 w-5" style={{ color: "rgb(239,68,68)" }} />
+                </div>
+                <h3 className="text-base font-semibold">Security Testing Authorization</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                I confirm that I have explicit authorization to perform security testing on this target. Unauthorized security testing may violate computer fraud laws.
+              </p>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consentChecked}
+                  onChange={(e) => setConsentChecked(e.target.checked)}
+                  className="rounded border-border mt-0.5"
+                />
+                <span className="text-sm">I have read and understood the above</span>
+              </label>
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1">Authorization notes (optional)</label>
+                <textarea
+                  value={consentNotes}
+                  onChange={(e) => setConsentNotes(e.target.value)}
+                  placeholder="e.g. Authorized by John Smith on 2024-01-15"
+                  rows={2}
+                  className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={handleConsentCancel}
+                  className="text-sm px-4 py-2 rounded-lg bg-secondary hover:bg-accent transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConsentConfirm}
+                  disabled={!consentChecked}
+                  className="text-sm px-4 py-2 rounded-lg text-white transition-opacity disabled:opacity-40"
+                  style={{ backgroundColor: "rgba(239,68,68,0.9)" }}
+                >
+                  Confirm &amp; Enable Security Mode
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Scope Run Progress Banner */}
+        {(() => {
+          const scopeProgress = getScopeProgress?.(scopeId);
+          if (!scopeProgress?.active) return null;
+          return (
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 flex items-center gap-3">
+              <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">Running tests...</span>
+                  <span className="text-muted-foreground text-xs">
+                    {scopeProgress.completed}/{scopeProgress.total}
+                    {scopeProgress.passed > 0 && ` \u00b7 ${scopeProgress.passed} passed`}
+                    {scopeProgress.failed > 0 && ` \u00b7 ${scopeProgress.failed} failed`}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mt-1.5">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${scopeProgress.total > 0 ? (scopeProgress.completed / scopeProgress.total) * 100 : 0}%`,
+                      background: "var(--gradient-accent)",
+                    }}
+                  />
+                </div>
+                {scopeProgress.currentTestName && (
+                  <p className="text-xs text-muted-foreground mt-1 truncate">Currently: {scopeProgress.currentTestName}</p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Sections */}
         <p className="text-xs text-muted-foreground">Sections group related test cases together. Each test describes a user scenario in plain language.</p>
@@ -400,6 +688,12 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
                         }}
                       />
                       <button
+                        onClick={() => setSuggestSection(section.id)}
+                        className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-secondary hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Sparkles className="h-3 w-3" /> Suggest
+                      </button>
+                      <button
                         onClick={() => uploadRefs.current[section.id]?.click()}
                         className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-secondary hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
                       >
@@ -417,6 +711,20 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
                   {/* Divider */}
                   <div className="border-t border-border" />
 
+                  {/* Section progress indicator */}
+                  {(() => {
+                    const secProgress = getSectionProgress?.(section.id);
+                    if (!secProgress?.active) return null;
+                    return (
+                      <div className="flex items-center gap-2 text-xs text-primary py-1 px-2">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>{secProgress.completed}/{secProgress.total} tests</span>
+                        {secProgress.passed > 0 && <span className="text-emerald-500">{secProgress.passed} passed</span>}
+                        {secProgress.failed > 0 && <span className="text-red-500">{secProgress.failed} failed</span>}
+                      </div>
+                    );
+                  })()}
+
                   {/* Tests */}
                   {tests.length === 0 ? (
                     <p className="text-xs text-muted-foreground py-3 pl-2">No tests in this section.</p>
@@ -428,11 +736,19 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
                           onClick={() => onSelectTest(test.id)}
                           className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-accent transition-all text-left group"
                         >
-                          <StatusDot status={test.status} />
+                          {activeTestIds?.has(test.id) ? (
+                            <Loader2 className="w-3.5 h-3.5 text-blue-500 animate-spin shrink-0" />
+                          ) : (
+                            <StatusDot status={test.status} />
+                          )}
                           <span className="flex-1 text-sm truncate group-hover:text-foreground">
                             {test.name}
                           </span>
-                          <StatusBadge status={test.status} />
+                          {activeTestIds?.has(test.id) ? (
+                            <span className="text-xs text-blue-500 font-medium">Running...</span>
+                          ) : (
+                            <StatusBadge status={test.status} />
+                          )}
                         </button>
                       ))}
                     </div>
@@ -451,6 +767,26 @@ export function ScopeContent({ scopeId, tree, onSelectTest, onRun, onRefresh, on
           </div>
         )}
       </div>
+
+      {/* Test Suggestions Modal */}
+      {suggestSection && blockUrl && (
+        <TestSuggestions
+          url={blockUrl}
+          sectionId={suggestSection}
+          onAdd={async (tests) => {
+            for (const test of tests) {
+              await fetch("/api/test-cases", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sectionId: suggestSection, name: test.name, freeText: test.freeText }),
+              });
+            }
+            onRefresh();
+            setSuggestSection(null);
+          }}
+          onClose={() => setSuggestSection(null)}
+        />
+      )}
     </div>
   );
 }

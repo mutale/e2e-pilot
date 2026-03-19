@@ -10,6 +10,7 @@ export async function GET() {
     ...settings,
     openaiApiKey: settings.openaiApiKey ? "••••" + settings.openaiApiKey.slice(-4) : "",
     anthropicApiKey: settings.anthropicApiKey ? "••••" + settings.anthropicApiKey.slice(-4) : "",
+    geminiApiKey: settings.geminiApiKey ? "••••" + settings.geminiApiKey.slice(-4) : "",
   });
 }
 
@@ -23,7 +24,17 @@ export async function PUT(request: Request) {
   if (body.anthropicApiKey !== undefined && !body.anthropicApiKey.startsWith("••••")) {
     data.anthropicApiKey = body.anthropicApiKey;
   }
-  if (body.defaultExtensionPath !== undefined) data.defaultExtensionPath = body.defaultExtensionPath;
+  if (body.geminiApiKey !== undefined && !body.geminiApiKey.startsWith("••••")) {
+    data.geminiApiKey = body.geminiApiKey;
+  }
+  if (body.aiModel !== undefined) data.aiModel = body.aiModel;
+  if (body.defaultExtensionPath !== undefined) {
+    const extPath = String(body.defaultExtensionPath);
+    if (extPath.startsWith("/") || extPath.includes("..")) {
+      return NextResponse.json({ error: "Extension path must be relative and cannot contain .." }, { status: 400 });
+    }
+    data.defaultExtensionPath = extPath;
+  }
   if (body.defaultHeadless !== undefined) data.defaultHeadless = body.defaultHeadless;
 
   const settings = await prisma.settings.update({ where: { id: 1 }, data });
@@ -32,5 +43,6 @@ export async function PUT(request: Request) {
     ...settings,
     openaiApiKey: settings.openaiApiKey ? "••••" + settings.openaiApiKey.slice(-4) : "",
     anthropicApiKey: settings.anthropicApiKey ? "••••" + settings.anthropicApiKey.slice(-4) : "",
+    geminiApiKey: settings.geminiApiKey ? "••••" + settings.geminiApiKey.slice(-4) : "",
   });
 }

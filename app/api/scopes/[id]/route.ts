@@ -14,7 +14,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const body = await req.json();
-  const scope = await prisma.testScope.update({ where: { id }, data: body });
+  const data: Record<string, unknown> = {};
+  if (body.name !== undefined) data.name = body.name;
+  if (body.testMode !== undefined) data.testMode = body.testMode;
+  if (body.navigationSteps !== undefined) data.navigationSteps = body.navigationSteps;
+  if (body.extensionPath !== undefined) data.extensionPath = body.extensionPath;
+  if (body.useBridge !== undefined) data.useBridge = body.useBridge;
+  if (body.order !== undefined) data.order = body.order;
+  const scope = await prisma.testScope.update({ where: { id }, data });
   return NextResponse.json(scope);
 }
 

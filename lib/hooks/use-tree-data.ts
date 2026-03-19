@@ -8,6 +8,11 @@ export type TreeNode = {
   name: string;
   status?: "passed" | "failed" | "running" | "error" | "not_generated" | "ready" | "idle";
   children?: TreeNode[];
+  authRequired?: boolean;
+  authStoragePath?: string;
+  authExpiresAt?: string;
+  useBridge?: boolean;
+  testMode?: string;
 };
 
 export function useTreeData() {
@@ -23,11 +28,16 @@ export function useTreeData() {
         type: "block" as const,
         name: block.name,
         status: getBlockStatus(block),
+        authRequired: block.authRequired ?? false,
+        authStoragePath: block.authStoragePath || "",
+        authExpiresAt: block.authExpiresAt || "",
         children: block.scopes?.map((scope: any) => ({
           id: scope.id,
           type: "scope" as const,
           name: scope.name,
           status: getScopeStatus(scope),
+          useBridge: scope.useBridge ?? false,
+          testMode: scope.testMode ?? "functional",
           children: scope.sections?.map((section: any) => ({
             id: section.id,
             type: "section" as const,

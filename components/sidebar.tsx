@@ -1,8 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { ChevronDown, Plus, Edit2, Check, X, Circle, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Edit2, Check, X, Circle, MoreVertical, Pencil, Trash2, Shield, ShieldAlert, Cable } from "lucide-react";
 import type { TreeNode } from "@/lib/hooks/use-tree-data";
+
+function BlockAvatar({ blockId, name, size = "w-8 h-8", iconSize = "w-5 h-5" }: { blockId: string; name: string; size?: string; iconSize?: string }) {
+  const [useFallback, setUseFallback] = useState(false);
+  return (
+    <div
+      className={`${size} rounded-lg flex items-center justify-center shrink-0 text-white text-sm font-bold shadow-sm overflow-hidden`}
+      style={{ background: "var(--gradient-accent)" }}
+    >
+      {useFallback ? (
+        name.charAt(0).toUpperCase()
+      ) : (
+        <img
+          src={`/api/blocks/${blockId}/favicon`}
+          alt=""
+          className={iconSize}
+          onError={() => setUseFallback(true)}
+        />
+      )}
+    </div>
+  );
+}
 
 type Props = {
   tree: TreeNode[];
@@ -128,13 +149,17 @@ export function Sidebar({
           className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent transition-all text-left"
           onClick={() => setDropdownOpen((o) => !o)}
         >
-          {/* Gradient letter icon */}
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white text-sm font-bold shadow-sm"
-            style={{ background: "var(--gradient-accent)" }}
-          >
-            {activeBlock ? activeBlock.name.charAt(0).toUpperCase() : "?"}
-          </div>
+          {/* Block favicon / letter icon */}
+          {activeBlock ? (
+            <BlockAvatar blockId={activeBlock.id} name={activeBlock.name} />
+          ) : (
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white text-sm font-bold shadow-sm"
+              style={{ background: "var(--gradient-accent)" }}
+            >
+              ?
+            </div>
+          )}
           <span className="flex-1 text-sm font-medium truncate">
             {activeBlock ? activeBlock.name : "No blocks"}
           </span>
@@ -159,13 +184,21 @@ export function Sidebar({
                   setDropdownOpen(false);
                 }}
               >
-                <div
-                  className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-white text-xs font-bold"
-                  style={{ background: "var(--gradient-accent)" }}
-                >
-                  {block.name.charAt(0).toUpperCase()}
-                </div>
+                <BlockAvatar blockId={block.id} name={block.name} size="w-6 h-6" iconSize="w-4 h-4" />
                 <span className="truncate flex-1">{block.name}</span>
+                {block.authRequired && (
+                  block.authStoragePath ? (
+                    <Shield className="h-3 w-3 shrink-0" style={{ color: "var(--status-passed-text)" }} />
+                  ) : (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); onEditBlock(); }}
+                      title="Auth not configured — click to set up"
+                      className="shrink-0"
+                    >
+                      <ShieldAlert className="h-3 w-3 text-amber-500 hover:text-amber-400" />
+                    </button>
+                  )
+                )}
                 {block.id === activeBlock?.id && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
               </button>
             ))}
@@ -200,8 +233,8 @@ export function Sidebar({
       <div className="flex-1 overflow-y-auto py-2">
         {scopes.length === 0 ? (
           <div className="px-4 py-8 text-center space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mx-auto">
-              <Plus className="h-5 w-5 text-primary/50" />
+            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto">
+              <Plus className="h-6 w-6 text-primary/50" />
             </div>
             <p className="text-xs text-muted-foreground">No scopes yet.</p>
             <p className="text-[11px] text-muted-foreground/60">Add a scope to organize your tests.</p>
@@ -217,9 +250,9 @@ export function Sidebar({
               return (
                 <li key={scope.id} className="group/scope relative">
                   <div
-                    className={`flex items-center gap-2 px-2 py-2.5 text-sm transition-all relative border-l-2 ${
+                    className={`flex items-center gap-2 px-2 py-2.5 text-sm transition-all relative border-l-[3px] ${
                       isActive
-                        ? "bg-accent/50 text-foreground font-medium border-primary"
+                        ? "bg-gradient-to-r from-primary/5 to-transparent text-foreground font-medium border-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent/30 border-transparent"
                     }`}
                   >
@@ -243,8 +276,9 @@ export function Sidebar({
                         onClick={() => onSelectScope(scope.id)}
                       >
                         <span className="flex-1 truncate">{scope.name}</span>
+                        {scope.useBridge && <Cable className="h-3 w-3 text-primary/50 shrink-0" />}
                         {/* Tiny status counts */}
-                        <span className="flex items-center gap-1.5 shrink-0 text-[10px] leading-none">
+                        <span className="flex items-center gap-1.5 shrink-0 text-[11px] leading-none">
                           {counts.passed > 0 && (
                             <span className="flex items-center gap-0.5 text-emerald-500">
                               <Check className="h-2.5 w-2.5" />
@@ -321,7 +355,7 @@ export function Sidebar({
       {activeBlock && (
         <div className="p-3 border-t border-border">
           <button
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-medium text-primary-foreground transition-all hover:opacity-90 shadow-sm"
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-all hover:opacity-90 shadow-sm"
             style={{ background: "var(--gradient-accent)" }}
             onClick={() => onAddScope(activeBlock.id)}
           >

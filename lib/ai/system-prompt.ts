@@ -3,6 +3,7 @@ export function buildSystemPrompt(context: {
   navigationSteps: string;
   useBridge: boolean;
   sectionDescription: string;
+  frameIndex?: number;
 }) {
   return `You are a Playwright test code generator. Generate ONLY the test body code (no imports, no test wrapper).
 
@@ -55,5 +56,9 @@ const text = await page.textContent(".parentElement");
 - Use \`expect\` for assertions
 - Add brief inline comments for clarity
 - Handle async properly (await all promises)
+${context.frameIndex && context.frameIndex > 0 ? `
+## Frame Targeting
+The test targets iframe at index ${context.frameIndex}. Use \`bridgeCommand(page, action, params, ${context.frameIndex})\` instead of the default index 0.
+` : ""}
 `;
 }

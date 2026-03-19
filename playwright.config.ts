@@ -6,16 +6,16 @@ dotenv.config();
 
 export default defineConfig({
   testDir: "./tests",
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  timeout: 15_000,
+  expect: { timeout: 5_000 },
   fullyParallel: false,
   retries: 0,
   reporter: [["html", { open: "never" }], ["list"]],
   use: {
     baseURL: process.env.BASE_URL,
     trace: "on-first-retry",
-    video: "retain-on-failure",
-    screenshot: "only-on-failure",
+    video: "on",
+    screenshot: "on",
   },
   projects: [
     {

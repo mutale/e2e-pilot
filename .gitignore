@@ -12,4 +12,7 @@ dev.db-journal
 prisma/dev.db
 prisma/dev.db-journal
 tests/.tmp/
+tests/.artifacts/
+tests/.golden/
 tmp/
+scripts/seed-demo.ts

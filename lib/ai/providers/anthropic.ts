@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-export async function generateWithAnthropic(apiKey: string, systemPrompt: string, userPrompt: string): Promise<string> {
+export async function generateWithAnthropic(apiKey: string, systemPrompt: string, userPrompt: string, model?: string): Promise<string> {
   const client = new Anthropic({ apiKey });
   const response = await client.messages.create({
-    model: "claude-sonnet-4-20250514",
+    model: model || "claude-sonnet-4-20250514",
     max_tokens: 4096,
     system: systemPrompt,
     messages: [{ role: "user", content: userPrompt }],

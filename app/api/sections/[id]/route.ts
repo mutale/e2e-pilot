@@ -19,7 +19,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const body = await req.json();
-  const section = await prisma.testSection.update({ where: { id }, data: body });
+  const data: Record<string, unknown> = {};
+  if (body.name !== undefined) data.name = body.name;
+  if (body.description !== undefined) data.description = body.description;
+  if (body.order !== undefined) data.order = body.order;
+  const section = await prisma.testSection.update({ where: { id }, data });
   return NextResponse.json(section);
 }
 

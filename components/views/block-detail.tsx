@@ -10,7 +10,13 @@ type Props = {
 };
 
 export function BlockDetail({ blockId, onClose, onRefresh }: Props) {
-  const [block, setBlock] = useState<any>(null);
+  const [block, setBlock] = useState<{
+    id: string;
+    name: string;
+    startUrl: string;
+    authRequired: boolean;
+    authStoragePath: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [authenticating, setAuthenticating] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
@@ -20,6 +26,7 @@ export function BlockDetail({ blockId, onClose, onRefresh }: Props) {
   }, [blockId]);
 
   const save = async () => {
+    if (!block) return;
     setSaving(true);
     await fetch(`/api/blocks/${blockId}`, {
       method: "PUT",
@@ -32,7 +39,7 @@ export function BlockDetail({ blockId, onClose, onRefresh }: Props) {
   };
 
   const handleAuth = async () => {
-    if (!block.startUrl) { setAuthMessage("Set a Start URL first."); return; }
+    if (!block?.startUrl) { setAuthMessage("Set a Start URL first."); return; }
     setAuthenticating(true);
     setAuthMessage("");
     try {
@@ -42,14 +49,37 @@ export function BlockDetail({ blockId, onClose, onRefresh }: Props) {
         body: JSON.stringify({ blockId }),
       });
       const data = await res.json();
-      setAuthMessage(
-        data.error
-          ? `Error: ${data.error}`
-          : "Browser opened. Log in and click 'Save Auth & Close'."
-      );
+      if (data.error) {
+        setAuthMessage(`Error: ${data.error}`);
+        setAuthenticating(false);
+        return;
+      }
+      setAuthMessage("Browser opened. Log in and click 'Save Auth & Close'.");
+
+      // Poll for auth completion — check when authStoragePath gets set
+      const pollId = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/blocks/${blockId}`);
+          const updated = await r.json();
+          if (updated.authStoragePath) {
+            clearInterval(pollId);
+            setBlock(updated);
+            setAuthenticating(false);
+            setAuthMessage("");
+            onRefresh(); // Refresh tree data so badges update
+          }
+        } catch {
+          // ignore poll errors
+        }
+      }, 2000);
+
+      // Stop polling after 5 minutes
+      setTimeout(() => {
+        clearInterval(pollId);
+        setAuthenticating(false);
+      }, 5 * 60 * 1000);
     } catch (err) {
       setAuthMessage(`Failed: ${err}`);
-    } finally {
       setAuthenticating(false);
     }
   };

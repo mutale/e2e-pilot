@@ -1,8 +1,12 @@
 import { prisma } from "@/lib/db";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const workspaceId = request.nextUrl.searchParams.get("workspaceId");
+  const where = workspaceId ? { workspaceId } : {};
+
   const blocks = await prisma.testBlock.findMany({
+    where,
     include: {
       scopes: {
         include: {
@@ -31,6 +35,7 @@ export async function POST(request: Request) {
       name: body.name || "New Block",
       startUrl: body.startUrl || "",
       authRequired: body.authRequired || false,
+      workspaceId: body.workspaceId || null,
     },
   });
   return NextResponse.json(block, { status: 201 });

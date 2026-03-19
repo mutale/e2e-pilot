@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
+  async rewrites() {
+    return [
+      { source: "/block/:path*", destination: "/" },
+    ];
+  },
 };
 
 export default nextConfig;
